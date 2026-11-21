@@ -21,6 +21,7 @@
 		# one and its default. niri-displays drives `niri msg`, so it only does
 		# something in the niri backup session; it is harmless in Hyprland.
 		noctalia.plugins."raycursive/niri-displays" = true;
+		noctalia.plugins."riversyx/noctaproton-vpn" = true;
 
 		hyprland = {
 			monitors = [

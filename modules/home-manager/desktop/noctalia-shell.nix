@@ -26,6 +26,10 @@ let
 		"rxtsel/portctl".default = true;
 		# Off unless a host asks: needs the tailscale daemon (THEOCIDE only).
 		"rylos/tailnet".default = false;
+		# Off unless a host asks: connect/disconnect, status and kill switch through
+		# `protonvpn` + NetworkManager. Split tunnelling needs Proton's root daemon
+		# (proton.VPN.service), which nixpkgs does not package, so it is unavailable.
+		"riversyx/noctaproton-vpn".default = false;
 		# Off unless a host asks: drives `niri msg`, so it is dead weight in a
 		# Hyprland session (laptops that run niri turn it on).
 		"raycursive/niri-displays".default = false;
@@ -64,6 +68,17 @@ let
 		"samuelskovbakke/calculator-plus" = [ libqalculate ];
 		"rxtsel/portctl" = [ iproute2 ];
 		"rylos/tailnet" = [ openssh xdg-user-dirs glib xdg-utils ];
+		"riversyx/noctaproton-vpn" = [
+			proton-vpn-cli # provides `protonvpn`, which the plugin runs
+			networkmanager # nmcli
+			python3
+			# The manifest names its dependency `proton-vpn-cli`; nixpkgs ships the
+			# binary as `protonvpn`.
+			(runCommand "proton-vpn-cli-shim" { } ''
+				mkdir -p $out/bin
+				ln -s ${proton-vpn-cli}/bin/protonvpn $out/bin/proton-vpn-cli
+			'')
+		];
 		"raycursive/niri-displays" = [ ];
 	};
 in

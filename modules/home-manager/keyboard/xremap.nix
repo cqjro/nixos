@@ -114,6 +114,7 @@
 								d.launch = ["noctalia" "msg" "panel-toggle" "mera/localsend:panel"]; # LocalSend panel (plugin)
 								t.launch = ["noctalia" "msg" "panel-toggle" "rylos/tailnet:panel"]; # Tailscale peers and exit nodes (plugin)
 								g.launch = ["noctalia" "msg" "panel-toggle" "rxtsel/portctl:panel"]; # Listening ports and kill (plugin)
+								u.launch = ["noctalia" "msg" "panel-toggle" "riversyx/noctaproton-vpn:panel"]; # Proton VPN panel (plugin)
 								m.launch = ["noctalia" "msg" "panel-toggle" "raycursive/niri-displays:panel"]; # niri display resolution, scale and rotation (plugin)
 								w.launch = ["noctalia" "msg" "dock-toggle"]; # Toggle dock
 							};

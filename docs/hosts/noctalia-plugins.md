@@ -45,6 +45,7 @@ noctalia.plugins."rylos/tailnet"  = true;      # on where the registry default i
 | `rxtsel/portctl` | on | | `Super+R G` |
 | `rylos/tailnet` | off | **on** on THEOCIDE (the only graphical host with the tailscale daemon) | `Super+R T` |
 | `raycursive/niri-displays` | off | **on** on REGICIDE and CHRONOCIDE | `Super+R M` |
+| `riversyx/noctaproton-vpn` | off | **on** on THEOCIDE and REGICIDE | `Super+R U` |
 
 The chain keys are plain xremap lines, so the `Super+K` cheatsheet lists them.
 A key for a plugin that is off on the current host does nothing.
@@ -69,6 +70,16 @@ makes its entries available.
 - **PATH:** the plugin binaries are installed with `home.packages` and found
   through the user manager's PATH (`/etc/profiles/per-user/cairo/bin`). If a
   plugin reports a missing binary after a switch, log out and in once.
+- **Proton VPN** (`riversyx/noctaproton-vpn`): run `protonvpn signin` once in a
+  terminal (interactive; never paste credentials into an agent thread). It
+  drives `protonvpn` and NetworkManager, so connect, disconnect, status and the
+  kill switch work; **split tunnelling does not**, because it needs Proton's root
+  daemon `proton.VPN.service`, which nixpkgs does not package (no NixOS module
+  exists either). nixpkgs has `proton-vpn-cli` 1.0.2 and the plugin README asks
+  for 1.0.3+; if the panel misbehaves, that is the first suspect. Connecting
+  makes `proton0` the default route and the kill switch blocks non-VPN traffic,
+  which can cut Tailscale/SSH to the machine: leave the kill switch and
+  autoconnect off.
 - **niri-displays** applies changes with `niri msg output ...` at runtime and
   writes nothing: a niri restart, a config reload or a rebuild that changes
   `config.kdl` puts the declarative values (`niri.outputs.*`) back. Use it to
