@@ -17,6 +17,11 @@
 		# get rid of mismatch version error on rebuild
 		stylix.enableReleaseChecks = false;
 
+		# Noctalia plugins: the registry in desktop/noctalia-shell.nix lists every
+		# one and its default. niri-displays drives `niri msg`, so it only does
+		# something in the niri backup session; it is harmless in Hyprland.
+		noctalia.plugins."raycursive/niri-displays" = true;
+
 		hyprland = {
 			monitors = [
 				"eDP-1,2560x1600@60,0x0,1.25"

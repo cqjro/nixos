@@ -106,6 +106,15 @@
 								v.launch = ["noctalia" "msg" "notification-dnd-toggle"]; # Toggle do-not-disturb
 								k.launch = ["noctalia" "msg" "caffeine-toggle"]; # Toggle caffeine (prevent sleep)
 								l.launch = ["noctalia" "msg" "nightlight-force-toggle"]; # Toggle night light
+								e.launch = ["noctalia" "msg" "panel-toggle" "liamwh/emoji-picker:wide"]; # Emoji and symbol picker (plugin)
+								q.launch = ["noctalia" "msg" "panel-toggle" "samuelskovbakke/calculator-plus:panel"]; # qalc calculator with history (plugin)
+								x.launch = ["noctalia" "msg" "panel-toggle" "launcher" "/nix "]; # Search nixpkgs, NixOS and Home Manager options (plugin)
+								y.launch = ["noctalia" "msg" "panel-toggle" "launcher" "/svc "]; # Find and start/stop systemd units (plugin)
+								i.launch = ["noctalia" "msg" "panel-toggle" "mindnbytes/nix-status:details"]; # NixOS generations and flake status (plugin)
+								d.launch = ["noctalia" "msg" "panel-toggle" "mera/localsend:panel"]; # LocalSend panel (plugin)
+								t.launch = ["noctalia" "msg" "panel-toggle" "rylos/tailnet:panel"]; # Tailscale peers and exit nodes (plugin)
+								g.launch = ["noctalia" "msg" "panel-toggle" "rxtsel/portctl:panel"]; # Listening ports and kill (plugin)
+								m.launch = ["noctalia" "msg" "panel-toggle" "raycursive/niri-displays:panel"]; # niri display resolution, scale and rotation (plugin)
 								w.launch = ["noctalia" "msg" "dock-toggle"]; # Toggle dock
 							};
 						};
@@ -157,6 +166,20 @@
 # Super+S is left to the window manager (the games workspace). Screenshots and
 # the window switcher are bound there on Alt+S, Alt+Shift+S and Alt+Tab
 # (hyprland.nix, niri.nix).
+
+# Screen Toolkit - Super+I (screen tools, plugin alexander/screen-toolkit)
+						super-i = {
+							remap = {
+								t.launch = ["noctalia" "msg" "plugin" "alexander/screen-toolkit:service" "all" "toggle"]; # Screen toolkit menu (plugin)
+								o.launch = ["noctalia" "msg" "plugin" "alexander/screen-toolkit:service" "all" "ocr"]; # Copy text from a screen region (plugin)
+								q.launch = ["noctalia" "msg" "plugin" "alexander/screen-toolkit:service" "all" "qr"]; # Scan a QR code on screen (plugin)
+								c.launch = ["noctalia" "msg" "plugin" "alexander/screen-toolkit:service" "all" "palette"]; # Pick a colour from the screen (plugin)
+								m.launch = ["noctalia" "msg" "plugin" "alexander/screen-toolkit:service" "all" "measure"]; # Measure pixels on screen (plugin)
+								a.launch = ["noctalia" "msg" "plugin" "alexander/screen-toolkit:service" "all" "annotate"]; # Annotate the screen (plugin)
+								v.launch = ["noctalia" "msg" "plugin" "alexander/screen-toolkit:service" "all" "record"]; # Start a screen recording (plugin)
+								x.launch = ["noctalia" "msg" "plugin" "alexander/screen-toolkit:service" "all" "recordStop"]; # Stop the screen recording (plugin)
+							};
+						};
 
 # Keybind Cheatsheet - Super+/ (the window manager keeps Super+M/V/L/K)
 						super-slash.launch = ["bash" "${../../scripts/keybind-cheatsheet.sh}" "${./xremap.nix}" "${../../scripts/parse_xremap.py}"]; # Show keybind cheatsheet

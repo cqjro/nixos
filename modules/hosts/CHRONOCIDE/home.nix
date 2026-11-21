@@ -63,6 +63,18 @@
 			};
 		};
 
+		# Noctalia plugins: the registry in desktop/noctalia-shell.nix lists every
+		# one and its default. 4 GB of RAM and an HD 6000: keep the light ones and
+		# turn off what runs a daemon, polls `nix`, or pulls a big closure.
+		noctalia.plugins = {
+			"raycursive/niri-displays" = true; # niri is the only session here
+			"jamesfeeder/special-workspaces" = false; # Hyprland only
+			"alexander/screen-toolkit" = false; # ffmpeg + tesseract + imagemagick closure
+			"mindnbytes/nix-status" = false; # evaluates the flake; this host builds on THEOCIDE
+			"knyrps/nix-search" = false; # daily nixpkgs index refresh
+			"mera/localsend" = false; # python daemon plus an open port; no firewall rule on this host
+		};
+
 		programs.noctalia.settings = {
 			# Noctalia has a built-in polkit agent; niri starts none.
 			shell.polkit_agent = true;

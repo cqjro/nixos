@@ -102,6 +102,16 @@
 		networking.hostName = "THEOCIDE"; # Define your hostname.
 		networking.nftables.enable = true;
 
+		# LocalSend (the app and the Noctalia mera/localsend plugin) discovers peers
+		# by UDP multicast and receives over HTTPS, both on 53317.
+		networking.firewall.allowedTCPPorts = [ 53317 ];
+		networking.firewall.allowedUDPPorts = [ 53317 ];
+
+		# The Noctalia tailscale panel (rylos/tailnet) runs `tailscale up|down|set`
+		# as the desktop user, which needs operator rights on the daemon. Applied by
+		# tailscaled-set when the daemon starts.
+		services.tailscale.extraSetFlags = [ "--operator=cairo" ];
+
 		services.resolved.enable = true; # apparently this fixes slow steam downloads
 
 		# Select Internationalisation properties

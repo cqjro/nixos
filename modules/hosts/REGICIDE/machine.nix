@@ -69,6 +69,11 @@
 
 		networking.hostName = "REGICIDE"; # Define your hostname.
 
+		# LocalSend (the app and the Noctalia mera/localsend plugin) discovers peers
+		# by UDP multicast and receives over HTTPS, both on 53317.
+		networking.firewall.allowedTCPPorts = [ 53317 ];
+		networking.firewall.allowedUDPPorts = [ 53317 ];
+
 		fonts.packages = with pkgs; [
 			nerd-fonts.jetbrains-mono
 			nerd-fonts.meslo-lg

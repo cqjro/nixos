@@ -17,6 +17,11 @@
 		# get rid of mismatch version error on rebuild
 		stylix.enableReleaseChecks = false;
 
+		# Noctalia plugins: the registry in desktop/noctalia-shell.nix lists every
+		# one and its default; this host also runs the tailscale panel (it is the
+		# only graphical host with the tailscale daemon).
+		noctalia.plugins."rylos/tailnet" = true;
+
 		# configuring pc specific hyprland settings
 		hyprland = {
 			monitors = [
