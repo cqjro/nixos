@@ -1,0 +1,89 @@
+# Noctalia plugins
+
+Noctalia (the shell on every graphical host) loads plugins from git sources it
+clones itself. This repo only decides **which ids are enabled on which host**,
+installs the binaries each plugin shells out to, and binds keys. Everything is
+in `modules/home-manager/desktop/noctalia-shell.nix`.
+
+## Turning a plugin on or off per host
+
+Every plugin in the `registry` becomes a bool option, set in the host's
+`modules/hosts/<HOST>/home.nix`:
+
+```nix
+noctalia.plugins."mera/localsend" = false;     # off on this host
+noctalia.plugins."rylos/tailnet"  = true;      # on where the registry default is off
+```
+
+- The option also controls the plugin's dependencies: a host that turns it off
+  does not install its binaries (`packagesFor`).
+- A typo in an id fails at evaluation (the options are generated from the
+  registry), so `./rebuild.sh check HOST` catches it.
+- Plugin settings that belong in the config live in `pluginSettings` (written
+  to `[plugin_settings."<id>"]` only for enabled plugins).
+- To add a plugin: one line in `registry`, its binaries in `packagesFor`, and
+  (optional) a chain line in `modules/home-manager/keyboard/xremap.nix`.
+- The locked noctalia input (5.4.0) supports plugin API 3..43. A plugin that
+  needs a newer API is skipped by the shell with a warning; do not list it until
+  the input is bumped.
+
+## What runs where
+
+| Plugin | Default | Off / on elsewhere | Key |
+| --- | --- | --- | --- |
+| `nightwatch75/file-search` | on | | `Super+R F` |
+| `dmopp/settings-to-nix` | on | | none (open it from the Control Center) |
+| `mindnbytes/nix-status` | on | off on CHRONOCIDE (evaluates the flake) | `Super+R I` |
+| `alexander/screen-toolkit` | on | off on CHRONOCIDE (ffmpeg, tesseract, imagemagick) | `Super+S` then `T` menu, `O` ocr, `Q` qr, `C` colour, `M` measure, `A` annotate, `V` record, `X` stop |
+| `knyrps/nix-search` | on | off on CHRONOCIDE | `Super+R X` (launcher `/nix`) |
+| `srounce/systemd` | on | | `Super+R Y` (launcher `/svc`) |
+| `jamesfeeder/special-workspaces` | on | off on CHRONOCIDE (Hyprland only) | bar widget |
+| `mera/localsend` | on | off on CHRONOCIDE | `Super+R D` |
+| `tmelik/system-monitor` | on | | bar widget |
+| `liamwh/emoji-picker` | on | | `Super+R E` |
+| `samuelskovbakke/calculator-plus` | on | | `Super+R Q` |
+| `rxtsel/portctl` | on | | `Super+R G` |
+| `rylos/tailnet` | off | **on** on THEOCIDE (the only graphical host with the tailscale daemon) | `Super+R T` |
+| `raycursive/niri-displays` | off | **on** on REGICIDE and CHRONOCIDE | `Super+R M` |
+
+The chain keys are plain xremap lines, so the `Super+K` cheatsheet lists them.
+A key for a plugin that is off on the current host does nothing.
+
+Placing a plugin's **bar widget** is still done in the Noctalia settings (Bar →
+widgets), or `bar.*` in `programs.noctalia.settings`; enabling a plugin only
+makes its entries available.
+
+## Things that need a machine or a human
+
+- **LocalSend** needs TCP and UDP 53317 open: set in THEOCIDE's and REGICIDE's
+  `machine.nix`. Close the official LocalSend app first, it uses the same port.
+- **Tailscale panel** runs `tailscale up|down|set` as the desktop user:
+  THEOCIDE sets `services.tailscale.extraSetFlags = [ "--operator=cairo" ]`.
+- **Recording** (screen-toolkit): it uses `gpu-screen-recorder`. If a recording
+  fails with a permissions error on a KMS capture, the NixOS side needs
+  `programs.gpu-screen-recorder.enable`; not added yet, test it first.
+- **Launcher with a prefilled query** (`Super+R X`, `Super+R Y`) passes the
+  query as a second argument to `panel-toggle launcher`. Noctalia documents this
+  for built-in providers (`"/wall"`); that it works for plugin providers is
+  inferred. If it does not, bind `panel-toggle launcher` and type `/nix `.
+- **PATH:** the plugin binaries are installed with `home.packages` and found
+  through the user manager's PATH (`/etc/profiles/per-user/cairo/bin`). If a
+  plugin reports a missing binary after a switch, log out and in once.
+- **niri-displays** applies changes with `niri msg output ...` at runtime and
+  writes nothing: a niri restart, a config reload or a rebuild that changes
+  `config.kdl` puts the declarative values (`niri.outputs.*`) back. Use it to
+  try a mode or scale, then copy the winner into `niri.outputs`.
+- `settings-to-nix` writes `~/.config/noctalia/gui-settings.nix` (a restore
+  script plus the settings as Nix); copy what you want to keep into
+  `noctalia-shell.nix` by hand. It never touches the repo.
+
+## Looked at and left out
+
+| Plugin | Why not |
+| --- | --- |
+| `pmason314/rss-feeds`, `nilsonlinux/rss-notifier` | Neither supports auth, tokens or custom headers (read 2026-11-20), so neither can read a Miniflux instance. Both only work with public feed URLs |
+| `0rgl/ask-claude` | Runs `claude -p`; the transcript lands in Claude Code's local history (`~/.claude/projects`) and "continue" is `claude --resume` in a terminal. Nothing reaches claude.ai |
+| `raycursive/discord-voice` | Talks to the official Discord client's local RPC socket (StreamKit OAuth); Vesktop, Vencord and arRPC are not mentioned. It would work with the official Discord client, which THEOCIDE and REGICIDE also run |
+| `marccvictoria/llamanager` | Needs Ollama; tracked under the TODO item "Ollama and local models" |
+| `noctalia/screen_recorder` | Needs plugin API 56 (Noctalia 5.6.0); the lock is 5.4.0. `screen-toolkit` records instead |
+| `davemhammer/tailscale` | Chosen against `rylos/tailnet`: no desktop widget, no Control Center tile, no Taildrop, no health warnings in the panel |

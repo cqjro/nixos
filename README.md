@@ -188,6 +188,9 @@ matches the rest of the config out of the box.
   rules; see [docs/hosts/niri.md](docs/hosts/niri.md).
 - **noctalia** — a full shell bar/panel system (dock, control centre, media
   OSD, widgets, clipboard, session control) controlled through the CLI.
+  Community plugins (screen toolkit, nix-status, LocalSend, emoji picker, …) are
+  chosen **per host** with `noctalia.plugins."<id>"` options, which also install
+  each plugin's binaries; see [docs/hosts/noctalia-plugins.md](docs/hosts/noctalia-plugins.md).
 - **Walker** — GTK launcher (Rofi-style) with a fully stylix-themed stylesheet.
 - **xremap** — Caps↔Esc/Super remap plus an extensive layered keymap:
   `Super+O` focuses-or-launches your apps (T3 Code, nvim, browser, mail,
