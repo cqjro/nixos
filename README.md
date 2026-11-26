@@ -37,19 +37,11 @@ future machines are in [docs/host-names.md](docs/host-names.md). The one-time
 rollout notes for the 2026-11-15 rename (Tailscale, SSH, T3, ntfy, firmware
 staging dirs) are in [docs/host-rename.md](docs/host-rename.md).
 
-`MENTICIDE` is built against a **pinned nixpkgs** (`cac0c1ef`) because `linux >= 6.18.47`
-breaks the t2linux patchset on the T2 Macs. See `modules/hosts/MENTICIDE/T2-PIN.md`
-for details and the TODO for when it can be unpinned, and
-[Pending upstream fixes](#pending-upstream-fixes) for the full list of
-workarounds currently in the tree. Packages that have to track upstream security
-fixes are overridden explicitly — currently `cloudflared`
-(`services.cloudflared.package` in `modules/server/cloudflared.nix` pins
-Cloudflare's release binary, since the pinned nixpkgs lags the tunnel's security
-releases) and `tailscale` (`services.tailscale.package` in
-`modules/server/tailscale.nix` pins 1.104.4, since the pinned nixpkgs ships
-1.102.2 and its Go toolchain is too old to build 1.104.4) and `t3code`
-(`modules/server/t3code.nix` runs the server from the main `nixpkgs` input, since
-the desktop client rejects the pinned nixpkgs' older 0.0.33 server).
+All four hosts are built from the same `nixpkgs/nixos-unstable` input. MENTICIDE
+used to be built from an older pinned nixpkgs because `linux >= 6.18.47` broke the
+t2linux patchset on the T2 Macs; that was fixed in `nixos-hardware` and the pin is
+gone. See [Pending upstream fixes](#pending-upstream-fixes) for the workarounds
+currently in the tree.
 
 ## Repository Layout
 
@@ -74,7 +66,7 @@ modules/
 │   ├── THEOCIDE/    #   machine.nix / home.nix / hardware.nix / monitors.nix
 │   ├── REGICIDE/
 │   ├── CHRONOCIDE/    #   MacBook Air 2015 (hardware.nix is a placeholder)
-│   └── MENTICIDE/        #   (incl. T2-PIN.md)
+│   └── MENTICIDE/
 ├── home-manager/      # User-level config
 │   ├── ai-tools/      #   claude-code (permissions), mcp-servers (mcp-nixos), t3code, github-cli
 │   ├── apps/          #   3d-printing, calibre, dwsim, millennium, mpv, nemo, nixdatifier, spicetify, xodus-nexus, zen-browser, ...
@@ -417,7 +409,6 @@ workaround.
 
 | # | Workaround | Where | Blocked on | Re-enable when |
 | --- | --- | --- | --- | --- |
-| 1 | MENTICIDE built from a pinned nixpkgs (`cac0c1ef`, kernel 6.18.46) instead of `nixpkgs/nixos-unstable` | `flake.nix:18`, `modules/hosts/host.nix:91`, `modules/hosts/MENTICIDE/T2-PIN.md` | `NixOS/nixos-hardware#2027` — `linux_6_18 >= 6.18.47` rejects the `facf1c7` t2linux patchset | the issue is resolved (or the pin is otherwise obsolete); full removal steps in `T2-PIN.md` |
 | 2 | Local override re-wraps `qidi-studio` via `appimageTools.wrapAppImage`: adds `libsoup_3`/`libpng`/`glib-networking` to its FHS env, pins `SSL_CERT_FILE`/`SSL_CERT_DIR` at nixpkgs `cacert`, and points `GIO_EXTRA_MODULES` at glib-networking | `modules/home-manager/apps/3d-printing.nix` | nixpkgs `pkgs/by-name/qi/qidi-studio/package.nix` only lists `webkitgtk_4_1` in `extraPkgs`; the AppImage bundles just its ffmpeg libs, so webkitgtk's runtime deps (`libsoup_3`, `libpng`) never reach the FHS env and the app dies with `libsoup-3.0.so.0: cannot open shared object file`. The env also lacks the Fedora CA path (`/etc/pki/tls/certs/ca-bundle.crt`) the app probes (certificate-store nag) and glib-networking's GIO TLS backend, so every web view reports "TLS support not available". The sibling package `qidi-slicer-bin` already adds `libsoup_3`/`libpng` | upstream `qidi-studio` lists `libsoup_3`/`libpng` in `extraPkgs` (like `qidi-slicer-bin`) **and** the CA + GIO-TLS gaps are addressed; then use `pkgs.qidi-studio` directly and delete the override |
 | 3 | Local binary patch of qidi-studio's webview User-Agent (`modules/scripts/patch-qidi-studio-ua.py`) to inject the Safari `Version/… Safari/…` tokens | `modules/home-manager/apps/3d-printing.nix` (`postExtract`) | `QIDITECH/QIDIStudio#244` — the non-Windows branch of `src/slic3r/GUI/Widgets/WebView.cpp` hardcodes a UA with no browser token, so the login / online-model page's UA sniffing can't set the `X-DeviceType` header and `api.qidimaker.com` replies `{"code":2010,"message":"X-DeviceType missing in request header"}`. Windows is unaffected (its UA has `Chrome/… Safari/…`). The token must be Safari, not Chrome: the webview is WebKitGTK, and the qidimaker SPA takes Chrome-only code paths it can't run, rendering the pages blank | upstream appends a standard browser token to the non-Windows UA (both in `WebView()` and `RecreateAll()`); then drop `postExtract`/the patch script and `contents`, reverting to `pkgs.appimageTools.wrapType2` |
 | 4 | Store-measurement timeout in nixdatifier's `diskusage` helper raised from 120s to 300s (package patch via `overrideAttrs`) | `modules/home-manager/apps/nixdatifier.nix` (`patchedPackage`, `# TODO-remove:`) | `Muddyblack/nixdatifier`: `package/contents/tools/sh/diskusage` hardcodes `timeout --kill-after=5s 120s` around `nix-store --gc --print-dead`, and that scan alone takes ~119.5s on this store (326k paths, ~244k dead) — the probe is killed at random, so the Tools storage card stays empty while the free-space number (a cheap `df` read) still shows. Not yet reported upstream | upstream raises the cap or makes it configurable; then delete `patchedPackage` and keep the default package |
@@ -429,7 +420,6 @@ workaround.
 | 14 | DWSIM repackaged from the official amd64 `.deb` release (`fetchurl` + `dpkg-deb` + `autoPatchelfHook`, THEOCIDE only) behind the `dwsim.version` / `dwsim.hash` options | `modules/home-manager/apps/dwsim.nix` (`# TODO-remove:`), `modules/scripts/dwsim-update.sh` | not in nixpkgs (`pkgs/by-name/dw` has no `dwsim`). Upstream (`DanWBR/dwsim10`) ships Linux only as a `.deb` / tarball with its own bundled self-contained .NET runtime, so the module unpacks it and patches the native libs by hand | `pkgs.dwsim` lands in nixpkgs; then **rewrite the module** to install `pkgs.dwsim` (keep the `dwsim` fragment name and the `machine.nix` import), drop the `.deb` derivation, the `version`/`hash` options and `dwsim-update.sh`, and fix the README DWSIM bullet |
 | 15 | Aura browser (Plasma Bigscreen) built from upstream commit `d1d8712c` (2026-07-23) with `kdePackages.mkKdeDerivation`, THEOCIDE only | `modules/system/bigscreen.nix` (`# TODO-remove:`) | not in nixpkgs (`pkgs/kde/plasma` has no `aura-browser`). The release tag `v26.11.0` imports `org.kde.bigscreen.ui`, which exists only in Bigscreen 6.8.80+, while nixpkgs ships Bigscreen 6.8.2 (module `org.kde.bigscreen`), so the build is pinned to the last commit before upstream's "Port to bigscreen-ui" (2026-10-30) | `aura-browser` lands in nixpkgs (drop the derivation and use the package), or nixpkgs moves `plasma-bigscreen` to 6.9 or newer (then switch the pin to the `v26.11.0` tag or later). The probe covers only the first; the second needs a look at the nixpkgs Bigscreen version |
 | 17 | `productName` "T3 Code (Beta)" restored in the desktop `package.json` of `t3code-unwrapped` (`overrideAttrs` `postInstall` with `jq`, THEOCIDE only, same override as row 9) | `modules/home-manager/ai-tools/t3code.nix` (`# TODO-remove:`) | nixpkgs `pkgs/by-name/t3/t3code` 0.1.8 (observed 2026-11-19): the app's `package.json` is named `t3code` with no `productName` (0.1.0 and 0.1.6 had `"productName": "T3 Code (Beta)"`). Electron names the app `productName` or `name`, and Chromium uses that name as the keyring `application` attribute, so safeStorage looked up a new `t3code` key, found none, made one and could not decrypt the saved connections catalog or the local-server credentials: T3 Code started with no environments, projects, settings or theme although `~/.t3` was intact. The old key lives under `application = T3 Code (Beta)` | nixpkgs `t3code` (or upstream `apps/desktop/package.json`) sets `productName` to the name the keyring entry was created under (`T3 Code (Beta)`), or a decision is taken to migrate the key; then drop the `jq` step. If the name ever changes again, copy the old key to the new application name with `secret-tool` (do not print it) and back up `~/.local/share/keyrings` first. **Not a fix, 2026-11-23:** nixpkgs `3cfdb9c246` ("t3code: fix name") removes `productName` and sets `name = "t3code"` on purpose (`jq '.name = "t3code" \| del(.productName)'` in `unwrapped.nix`, same on the locked THEOCIDE rev, 0.1.8; MENTICIDE runs only the headless `t3`, no keyring). The probe fires when that `del(.productName)` line disappears. To follow the new name (the human's call, tracked in TODO.md): back up `~/.local/share/keyrings`, copy the key from `application = T3 Code (Beta)` to `t3code` by hand with `secret-tool` (never printed; a `t3code` entry may already exist from the 0.1.8 runs), then drop the `jq` step, this row, the README row and the probe in one branch |
-| 18 | `opencode` home module not imported on MENTICIDE (no opencode there until its pinned nixpkgs ships OpenCode 2, which the shared module needs) | `modules/hosts/MENTICIDE/machine.nix` (`# TODO-remove:`) | row 1: MENTICIDE builds from pinned nixpkgs `cac0c1ef`, which only has OpenCode 1.x; `NixOS/nixos-hardware#2027` | row 1 resolved and MENTICIDE back on `nixpkgs/nixos-unstable` (or its pin ships OpenCode 2): re-add `opencode` to the `users.cairo` imports list in `machine.nix` |
 
 ## Scheduled threads
 
@@ -853,13 +843,10 @@ is no Cloudflare tunnel for T3.
 
 Prerequisites: MagicDNS + HTTPS certificates enabled in the Tailscale admin
 console. **Client and server versions must match:** the desktop app refuses an
-older server ("This client requires a newer server"). MENTICIDE's pinned nixpkgs
-only ships t3code 0.0.33, so `t3code.nix` takes the package from the main
-`nixpkgs` input (the build THEOCIDE runs; `# TODO-remove:` with the T2 pin) —
-after a `nix flake update nixpkgs`, switch both machines. The same goes for the
-`claude` CLI (`# TODO-remove:` with the pin): T3 only lists a Claude model when the
-CLI meets that model's minimum version, and the pinned nixpkgs' 2.1.238 left MENTICIDE
-with only the legacy model ("only legacy Fable 5 is available" in Settings). The server only drives the provider, it does not ship one, so the module
+older server ("This client requires a newer server"). `t3code.nix` uses
+`pkgs.t3code` and `pkgs.claude-code` from the shared `nixpkgs` input (the build
+THEOCIDE runs), so after a `nix flake update nixpkgs` switch both machines. T3 only
+lists a Claude model when the CLI meets that model's minimum version. The server only drives the provider, it does not ship one, so the module
 puts `claude`, `gh`, `git`, `bash` and `nix` on the unit's `PATH` (and `claude`/`gh`/`t3`
 in the system profile), makes `gh` git's credential helper for the service only,
 sets the service's git identity, adds the `t3code` user to `systemd-journal` (read

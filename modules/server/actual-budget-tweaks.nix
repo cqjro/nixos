@@ -1,9 +1,7 @@
 { inputs, ... }:
 let
 	system = "x86_64-linux";
-	# MENTICIDE is built from the pinned nixpkgs (see modules/hosts/MENTICIDE/T2-PIN.md),
-	# so the build toolchain below must come from the same pins for a stable hash.
-	pkgs = inputs.nixpkgs-menticide.legacyPackages.${system};
+	pkgs = inputs.nixpkgs.legacyPackages.${system};
 
 	# Actual Budget Tweaks (aelxxs/actual-budget-tweaks) layers optional UI
 	# tweaks onto Actual Budget's web interface: themes, live sidebar, budget
