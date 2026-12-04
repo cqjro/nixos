@@ -163,6 +163,17 @@
 			"probes": [
 				{ "type": "file", "repo": "NixOS/nixpkgs", "path": "pkgs/by-name/pa/paperless-ngx/package.nix", "ref": "nixos-unstable", "mustContain": ["\"torch\""] }
 			]
+		},
+		{
+			"id": "row-20",
+			"label": "iloader pinned fork input",
+			"registryRow": 20,
+			"slug": "iloader-nixpkgs",
+			"title": "iloader from the pinned redhat-ware fork (nab138/iloader#1205); switch back to nixpkgs pkgs.iloader once it is newer than 2.4.2",
+			"action": "auto-pr",
+			"probes": [
+				{ "type": "file", "repo": "NixOS/nixpkgs", "path": "pkgs/by-name/il/iloader/package.nix", "ref": "nixos-unstable", "mustNotContain": ["version = \"2.4.2\";"] }
+			]
 		}
 	],
 	"ignore": []
