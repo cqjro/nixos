@@ -19,6 +19,15 @@
 
 		services.paperless = {
 			enable = true;
+			# TODO-remove: registry row 19. paperless-ngx 3.4.2 requires
+			# torch<2.15, nixpkgs has torch 2.15.0, and the runtime-deps check
+			# fails the build. Relax just that pin until nixpkgs does.
+			# The module calls `package.override { tesseract5 = ... }`, and
+			# overridePythonAttrs drops `.override`, so keep it overridable.
+			package = pkgs.lib.makeOverridable (args:
+				(pkgs.paperless-ngx.override args).overridePythonAttrs (old: {
+					pythonRelaxDeps = old.pythonRelaxDeps ++ [ "torch" ];
+				})) { };
 			user = appUser;
 			group = appUser;
 			address = "127.0.0.1"; # only reachable via cloudflared tunnel

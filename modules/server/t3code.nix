@@ -7,24 +7,11 @@ let
 	port = 8088;
 in
 {
-	flake.modules.nixos.t3code = { config, inputs, pkgs, lib, ... }:
+	flake.modules.nixos.t3code = { config, pkgs, lib, ... }:
 		let
-			# The desktop client refuses servers older than itself ("This client
-			# requires a newer server"). MENTICIDE's pinned nixpkgs
-			# (modules/hosts/MENTICIDE/T2-PIN.md) ships t3code 0.0.33, so the server
-			# comes from the main `nixpkgs` input, the same build THEOCIDE runs.
-			# TODO-remove: use `pkgs.t3code` again once the pin is lifted.
-			mainPkgs = inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system};
-			t3code = mainPkgs.t3code;
-			# T3 only offers a Claude model when the `claude` CLI is new enough for
-			# it (per-model minVersion in its catalog). The pinned nixpkgs ships
-			# claude-code 2.1.238, which leaves only the legacy model available.
-			# TODO-remove: use `pkgs.claude-code` again once the pin is lifted.
-			# claude-code is unfree and `legacyPackages` ignores the host's config
-			claude-code = (import inputs.nixpkgs {
-				inherit (pkgs.stdenv.hostPlatform) system;
-				inherit (config.nixpkgs) config;
-			}).claude-code;
+			# T3 gates each Claude model on a minimum `claude` CLI version and the
+			# desktop client refuses servers older than itself, so both track nixpkgs.
+			inherit (pkgs) t3code claude-code;
 		in {
 		users.users.${appUser} = {
 			isSystemUser = true;

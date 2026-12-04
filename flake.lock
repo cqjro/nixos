@@ -849,11 +849,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1793054847,
-        "narHash": "sha256-mhud3nRH8RoP0h9MydfkJ8mISpj+QE/S//wOt9bNgC0=",
+        "lastModified": 1795549782,
+        "narHash": "sha256-0mlYwyAv7lUDD6HBgPMqBXjMcIfIZBsLryNnkspeIGs=",
         "owner": "nixos",
         "repo": "nixos-hardware",
-        "rev": "8ba09466dc929acf5c8bb3e0cc40f472a7df3630",
+        "rev": "97a30ee0974b815496bec7b136af6b945bd65aef",
         "type": "github"
       },
       "original": {
@@ -988,22 +988,6 @@
       "original": {
         "owner": "nix-community",
         "repo": "nixpkgs.lib",
-        "type": "github"
-      }
-    },
-    "nixpkgs-menticide": {
-      "locked": {
-        "lastModified": 1787490880,
-        "narHash": "sha256-IzhKXR39VG4Bhe5PVAPN1aJGZ66s8phlsxXJOCDZ2GQ=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "cac0c1ef61ab13dc82e5368e34de132a74336d79",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "cac0c1ef61ab13dc82e5368e34de132a74336d79",
         "type": "github"
       }
     },
@@ -1263,7 +1247,6 @@
         "nixos-hardware": "nixos-hardware",
         "nixos-millennium": "nixos-millennium",
         "nixpkgs": "nixpkgs_4",
-        "nixpkgs-menticide": "nixpkgs-menticide",
         "nixpkgs-openconnect-sso": "nixpkgs-openconnect-sso",
         "noctalia": "noctalia",
         "noctalia-greeter": "noctalia-greeter",

@@ -1,9 +1,7 @@
 { inputs, ... }:
 let
 	system = "x86_64-linux";
-	# MENTICIDE is built from the pinned nixpkgs (see modules/hosts/MENTICIDE/T2-PIN.md),
-	# so the build toolchain below must come from the same pins for a stable hash.
-	pkgs = inputs.nixpkgs-menticide.legacyPackages.${system};
+	pkgs = inputs.nixpkgs.legacyPackages.${system};
 
 	# ReactFlux (electh/ReactFlux) is a third-party web frontend for Miniflux.
 	# It's not packaged in nixpkgs and the repo ships no flake.nix, so the source
@@ -51,7 +49,7 @@ let
 		postPatch = ''
 			rm -f pnpm-workspace.yaml
 		'';
-		hash = "sha256-4dG37WfdVPFy/DESAlQA8uvtO5j+o22KgUpQBzKECYk=";
+		hash = "sha256-ezJJLpS5bIwgIB46XDImsjwb6JE07gEunQS3+Ggu7Ik=";
 	};
 
 	reactflux = pkgs.stdenv.mkDerivation {

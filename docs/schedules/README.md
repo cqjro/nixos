@@ -255,7 +255,6 @@ setting). So the plan is:
 | Dispatcher (scheduled thread) | Haiku, low (docs/agents/workflow.md: "Triage, scheduled checks") | Not settable by tool. Check whether T3's scheduled-task editor has a model picker (**please look**); otherwise it runs on the project default, which is fine because the dispatcher does almost nothing. |
 | Worker, upstream removal | Sonnet 5.5, medium (effort 1–3 row) | Set explicitly in `t3_thread_launch.modelSelection`. Mechanical removal, effort score 1–3. |
 | Worker, warning/eval fix | Sonnet 5.5, medium; high if the dispatcher marks it non-trivial | Same. Escalate to Opus 5.5 only after two failed rounds, per thread 1's tiers. |
-| Row 1 (MENTICIDE kernel pin) | none | `notify-only`: needs kernel testing and a human-run MENTICIDE switch. |
 
 `modelSelection.options` as `{"effort": "low"}` was accepted by `t3_thread_launch`
 (verified 2026-11-02). A task created *from* a thread inherits that thread's model, so a
