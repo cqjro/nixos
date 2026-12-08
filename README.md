@@ -878,6 +878,25 @@ namespace; only `127.0.0.1:8092` is published, and cloudflared maps
 `/var/lib/tubehaus/data` (**back this up**, or use Settings → My data → Export);
 the WARP registration is in `/var/lib/tubehaus/warp` (disposable).
 
+**Before the switch** (the first start pulls ~2 GB and blocks the switch while it
+does):
+
+- Create `/var/lib/cloudflared/tubehaus.json` first (the tunnel steps above). If it
+  is missing, only the TubeHaus tunnel unit fails; the other tunnels are unaffected,
+  and `sudo systemctl restart cloudflared-tunnel-17734bc8-6f77-4b81-813f-3d3b94233170`
+  starts it once the file exists.
+- Check headroom: `df -h /` should show at least 5-10 GB free (this disk has filled
+  before; the images live under `/var/lib/containers`).
+- Optionally pre-pull the images so the switch does not wait on the registry:
+  `sudo podman pull ghcr.io/biolend83/tubehaus:2.7.0 ghcr.io/biolend83/tubehaus-web:2.7.0 docker.io/brainicism/bgutil-ytdlp-pot-provider:latest`
+- Run `./rebuild.sh dry MENTICIDE` first, then `./rebuild.sh switch MENTICIDE` from
+  the console or inside `tmux`, not over a bare SSH session: a slow or unreachable
+  registry makes the switch wait up to 20 minutes per container unit
+  (`TimeoutStartSec`), and a dropped session mid-switch leaves activation half done.
+  Do not use `test` for this: it does not undo pulled images or the data. Roll back
+  with `sudo nixos-rebuild --rollback switch` or the previous boot generation; sshd,
+  Tailscale and the network config are untouched, so recovery stays available.
+
 **First start** (do this *before* the DNS record exists, so nobody else can reach
 the address meanwhile):
 

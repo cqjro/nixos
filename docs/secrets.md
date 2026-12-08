@@ -97,7 +97,7 @@ Agents never need this key: pushes go over HTTPS with the PAT from 4.1.
 
 ### 4.3 Cloudflare **you**
 
-- **Tunnel credentials** (`/var/lib/cloudflared/<app>.json`, 8 files). Not in
+- **Tunnel credentials** (`/var/lib/cloudflared/<app>.json`, 9 files). Not in
   git, so only needed if the files were readable by an agent. Rotate by creating
   a replacement (run `cloudflared tunnel …` as your own user, never under `sudo`,
   see README "Cloudflare Tunnels"):
@@ -154,6 +154,7 @@ not let an agent read or touch that directory).
 | Glance password + `secret-key` | `/var/lib/glance/glance.env` | `glance secret:make` for the key, new password; restart. |
 | Paperless admin | `/var/lib/paperless/admin-password` | `paperless-manage changepassword <user>`; the file is read only at first start |
 | Beszel agent `KEY`/`TOKEN` | `/var/lib/beszel/agent.env` | Hub → Add system → new universal token; replace file, restart agent |
+| TubeHaus account password (the playlist sync signs in with it) | `/var/lib/tubehaus-sync/password` (`tubehaus-sync`, 0600) and the account in the TubeHaus UI | Change it in TubeHaus (Settings → password), then rewrite the file with the `read -rs` command in README "TubeHaus" step 3; apps connected to the server need the new password too |
 
 ### 4.8 Google / YouTube OAuth **you**
 
