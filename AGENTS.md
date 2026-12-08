@@ -260,9 +260,9 @@ no home-manager).
   `{"action":"info","query":"services.foo.enable","type":"option"}`,
   `{"action":"info","query":"<pkg>"}`, home-manager options with
   `"source":"home-manager"`.
-- **MENTICIDE's pinned nixpkgs is not in the remote index** (it tracks unstable and
-  stable only). Read the pinned source directly:
-  `{"action":"flake-inputs","type":"ls","query":"nixpkgs-menticide:nixos/modules/services"}`,
+- **The locked nixpkgs may be newer or older than the remote index** (it tracks
+  unstable and stable only). Read the locked source directly:
+  `{"action":"flake-inputs","type":"ls","query":"nixpkgs:nixos/modules/services"}`,
   then `"type":"read"`. Same for stylix, home-manager or nixos-hardware
   behaviour at the locked rev.
 - **Before a heavy build**, `{"action":"cache","query":"<pkg>"}` shows whether
@@ -367,8 +367,6 @@ Read the matching entry before touching that area.
 - **cloudflared tunnel commands** — never give `sudo cloudflared tunnel …`
   (`sudo` resets `HOME`, so the origin cert is not found). The human runs it as
   their own user; `sudo` is only for installing the credentials JSON.
-- **MENTICIDE is built from pinned nixpkgs** (`cac0c1ef`); security-relevant
-  packages (cloudflared, tailscale, t3code) are overridden explicitly.
 - **Do not add `nix flake check` to `rebuild.sh`.**
 - **Build `result` links pin whole closures** — GC cannot free what a worktree's
   `result` symlink still roots; remove finished worktrees.

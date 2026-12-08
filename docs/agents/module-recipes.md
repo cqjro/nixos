@@ -51,8 +51,9 @@ Cloudflare tunnel. Follow the existing modules (`linkwarden.nix`,
    no app user needed. For pnpm projects, follow `reactflux.nix`: an immutable
    fixed-output `pnpm install` must run **with network** (that's the only place
    the registry is touched), then the real build installs `--offline` against a
-   *copied* (writable) store **and** metadata cache. Neither `fetchPnpmDeps` nor
-   `buildPnpmPackage` exist in the pinned nixpkgs on MENTICIDE — hand-roll both.
+   *copied* (writable) store **and** metadata cache. Prefer nixpkgs'
+   `fetchPnpmDeps` + `pnpmConfigHook` (as `reactflux.nix` does); hand-roll the FOD
+   only when its hash is not reproducible (see `actual-budget-tweaks.nix`).
    `nix flake check` on MENTICIDE is not part of the loop; verify with
    `nix eval '.#nixosConfigurations.MENTICIDE.config.system.build.toplevel.drvPath'`.
 

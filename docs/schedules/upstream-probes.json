@@ -2,17 +2,6 @@
 	"_comment": "Structured mirror of the 'Pending upstream fixes' registry (docs/agents/upstream-registry.md, mirrored in README.md). One entry per registry row; schedule-precheck warns when the row numbers disagree. A probe reports a fix SIGNAL, never proof: the worker re-verifies upstream itself. action: auto-pr = a worker may open a removal PR; notify-only = file the issue and stop (needs a human-run switch or kernel testing). label = the short workaround name shown in the report table.",
 	"rows": [
 		{
-			"id": "row-1",
-			"label": "MENTICIDE nixpkgs pin",
-			"registryRow": 1,
-			"slug": "menticide-t2-pin",
-			"title": "MENTICIDE nixpkgs pin (t2linux patchset vs linux >= 6.18.47)",
-			"action": "notify-only",
-			"probes": [
-				{ "type": "issue", "repo": "NixOS/nixos-hardware", "number": 2027 }
-			]
-		},
-		{
 			"id": "row-2",
 			"label": "qidi-studio FHS env",
 			"registryRow": 2,
@@ -165,14 +154,25 @@
 			]
 		},
 		{
-			"id": "row-18",
-			"label": "opencode dropped on MENTICIDE",
-			"registryRow": 18,
-			"slug": "menticide-opencode",
-			"title": "opencode not imported on MENTICIDE (pinned nixpkgs only has OpenCode 1; re-add once the row-1 pin is gone)",
-			"action": "notify-only",
+			"id": "row-19",
+			"label": "paperless-ngx torch relax",
+			"registryRow": 19,
+			"slug": "paperless-torch-relax",
+			"title": "paperless-ngx requires torch below 2.15 but nixpkgs has torch 2.15.0 (relaxed locally)",
+			"action": "auto-pr",
 			"probes": [
-				{ "type": "issue", "repo": "NixOS/nixos-hardware", "number": 2027 }
+				{ "type": "file", "repo": "NixOS/nixpkgs", "path": "pkgs/by-name/pa/paperless-ngx/package.nix", "ref": "nixos-unstable", "mustContain": ["\"torch\""] }
+			]
+		},
+		{
+			"id": "row-20",
+			"label": "iloader pinned fork input",
+			"registryRow": 20,
+			"slug": "iloader-nixpkgs",
+			"title": "iloader from the pinned redhat-ware fork (nab138/iloader#1205); switch back to nixpkgs pkgs.iloader once it is newer than 2.4.2",
+			"action": "auto-pr",
+			"probes": [
+				{ "type": "file", "repo": "NixOS/nixpkgs", "path": "pkgs/by-name/il/iloader/package.nix", "ref": "nixos-unstable", "mustNotContain": ["version = \"2.4.2\";"] }
 			]
 		}
 	],

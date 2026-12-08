@@ -131,17 +131,6 @@ and a one-line pointer in the AGENTS.md index.
   and `rm` the copy in the home directory. Do not copy the cert into
   `/var/lib/cloudflared`. Agents cannot read that directory or the cert (the guard
   blocks it), so the human runs these commands.
-- **MENTICIDE is built from pinned nixpkgs** (`nixpkgs-menticide`, rev `cac0c1ef`)
-  because `linux >= 6.18.47` breaks the t2linux patchset. Do not "fix" this
-  without reading `modules/hosts/MENTICIDE/T2-PIN.md` and re-checking
-  `NixOS/nixos-hardware#2027` (row 1 of [the registry](upstream-registry.md)). Packages that must
-  track upstream security fixes are overridden explicitly —
-  currently `services.cloudflared.package` in `modules/server/cloudflared.nix`
-  pins Cloudflare's release binary (bump `version` + `hash` there) and
-  `services.tailscale.package` in `modules/server/tailscale.nix` pins 1.104.4,
-  built from the main `nixpkgs` input's recipe because the pinned rev's Go is
-  too old for it (bump `version` + both hashes there); drop such overrides with
-  the pin, or as soon as a `nixpkgs` bump covers them.
 - **Do not add a `nix flake check` step** back into `rebuild.sh` — the live
   rebuild feed is intentionally streamed through `bat` and only errors are shown
   on failure (see the `PIPESTATUS` handling).
@@ -180,7 +169,7 @@ and a one-line pointer in the AGENTS.md index.
   goes through nixpkgs' `fetchPnpmDeps`/`pnpmConfigHook`, which set
   `pnpm_config_pm_on_fail=ignore`, so a pin that differs from `pkgs.pnpm` no
   longer self-downloads there; the ABT derivation still needs the strip when
-  bumping it or when the T2 pin is lifted (T2-PIN.md step 3).
+  bumping it or after a nixpkgs bump changes `pkgs.pnpm_10`.
 - **Server pnpm FOD hashes are not reproducible** — a separate, related trap:
   a hand-rolled `pnpmDeps` fixed-output derivation keeps per-file `checkedAt`
   timestamps in the store's index files and the registry metadata cache (live

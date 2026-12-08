@@ -128,12 +128,7 @@ inputs.self.modules.nixos.games
 			];
 		};
 
-		# MENTICIDE is built from pinned nixpkgs cac0c1ef (kernel 6.18.46) because
-		# linux >= 6.18.47 breaks the apple-t2 t2linux patchset
-		# (nixos-hardware#2027). TODO-remove: switch back to
-		# `inputs.nixpkgs.lib.nixosSystem` once 2027 is fixed on current nixpkgs.
-		# See modules/hosts/MENTICIDE/T2-PIN.md.
-		MENTICIDE = inputs.nixpkgs-menticide.lib.nixosSystem {
+		MENTICIDE = inputs.nixpkgs.lib.nixosSystem {
 			inherit system;
 			specialArgs = { inherit inputs; };
 			modules = [

@@ -62,9 +62,8 @@ may do.
     `cairo`: mint it only when needed and revoke it if the phone is lost.
   Operational facts (full detail in the README's "T3 Code on MENTICIDE"):
   - Client and server versions must match ("This client requires a newer
-    server"). MENTICIDE's pinned nixpkgs ships an older t3code, so `t3code.nix`
-    takes the package from the main `nixpkgs` input (`# TODO-remove:`, listed in
-    `T2-PIN.md`); after `nix flake update nixpkgs`, both machines need a switch.
+    server"). `t3code.nix` uses `pkgs.t3code` from the shared `nixpkgs` input,
+    so after `nix flake update nixpkgs` both machines need a switch.
   - `t3 pair` prints a `http://127.0.0.1:8088/…` link (the server binds
     loopback); the host must be rewritten to `https://menticide.<tailnet>.ts.net`
     (no trailing dot — `.Self.DNSName` has one). Tokens are single-use, 5 min.

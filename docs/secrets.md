@@ -247,8 +247,7 @@ Verified (2026-11-01, THEOCIDE):
 - `nix eval --impure …MENTICIDE…toplevel.drvPath` succeeds with the module inert
   **and** active (tested with a throwaway key and a dummy file that was deleted
   afterwards; nothing was committed).
-- `sops-install-secrets` builds against MENTICIDE's pinned nixpkgs `cac0c1ef`
-  (the Go-version trap that affects Tailscale does not apply).
+- `sops-install-secrets` builds against the same `nixpkgs` input as every other host.
 - The generated manifest in the store lists secret **names** and `<SOPS:…:PLACEHOLDER>`
   tokens only; no value, no dummy string.
 - `services.glance.environmentFile` resolves to `/run/secrets/rendered/glance.env`.

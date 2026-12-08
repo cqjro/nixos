@@ -16,13 +16,6 @@
 		# 	inputs.nixpkgs.follows = "nixpkgs";
 		# };
 
-		# MENTICIDE T2 kernel pin: cac0c1ef is the last nixpkgs rev whose kernel is
-		# still 6.18.46; linux >= 6.18.47 breaks the apple-t2 t2linux patchset
-		# (nixos-hardware#2027). TODO-remove: drop this input AND the `nixpkgs.pkgs`
-		# override in the MENTICIDE block of modules/hosts/host.nix once nixos-hardware
-		# is fixed on current nixpkgs. See modules/hosts/MENTICIDE/T2-PIN.md.
-		nixpkgs-menticide.url = "github:NixOS/nixpkgs/cac0c1ef61ab13dc82e5368e34de132a74336d79";
-
 		# home-manager
 		home-manager = {
 			url = "github:nix-community/home-manager/";
@@ -129,12 +122,16 @@
 		# 	inputs.nixpkgs.follows = "nixpkgs";
 		# };
 
-		# archived: only referenced by a commented-out fragment in
-		# modules/system/ios-sideloading.nix
-		# iloader = {
-		# 	url = "github:nab138/iloader";
-		# 	inputs.nixpkgs.follows = "nixpkgs";
-		# };
+		# TODO-remove: iloader from the fix/gsa-client-info branch of
+		# nab138/iloader#1205 (redhat-ware fork, commit 094e74e, version 2.4.3)
+		# because iloader 2.4.2 (the nixpkgs version) cannot sign in to Apple IDs
+		# since 2026-11-19 (HTTP 503 / 403 / -22410); see the "Pending upstream
+		# fixes" registry (row 20). Switch back to nixpkgs `pkgs.iloader` once it
+		# ships the fix.
+		iloader = {
+			url = "github:redhat-ware/iloader/094e74ee9efa16a5ced90b1fefde975c9ebdc48b";
+			inputs.nixpkgs.follows = "nixpkgs";
+		};
 
 		noctalia = {
 			url = "github:noctalia-dev/noctalia";
