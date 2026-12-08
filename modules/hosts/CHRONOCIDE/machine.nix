@@ -49,6 +49,7 @@
 						discord # Super+O V (Vesktop; Discord itself is disabled in home.nix)
 						t3code # Super+O T (heavy: see docs/hosts/CHRONOCIDE.md)
 						proton-apps # Proton Mail (Super+O P), VPN, Pass
+						tubehaus-app # YouTube client (bundled JVM + mpv); syncs with tube.cqjro.ca
 						zathura # PDFs, ~30 MB
 						# added on request (2026-11-16)
 						inputs.self.modules.homeManager."github-cli" # gh as git's HTTPS credential helper

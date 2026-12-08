@@ -360,6 +360,13 @@ Read the matching entry before touching that area.
 - **Secrets and firmware are gitignored** and must never be committed; the T2
   firmware is proprietary, lives outside the repo and is never read or attached.
 - **YouTube playlist sync** is quota-bound (RSS first, hourly timer).
+- **TubeHaus** — never set a server-setting env var in the module (it skips the
+  first-start setup code); its three containers share one network namespace, so
+  they restart together; its tunnel forwards only the apps' library-sync paths
+  (`syncPath`), never video (Cloudflare CDN terms).
+- **cloudflared tunnel commands** — never give `sudo cloudflared tunnel …`
+  (`sudo` resets `HOME`, so the origin cert is not found). The human runs it as
+  their own user; `sudo` is only for installing the credentials JSON.
 - **Do not add `nix flake check` to `rebuild.sh`.**
 - **Build `result` links pin whole closures** — GC cannot free what a worktree's
   `result` symlink still roots; remove finished worktrees.

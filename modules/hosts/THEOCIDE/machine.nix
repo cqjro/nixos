@@ -54,6 +54,7 @@
 						calibre
 					apps-packages
 					proton-apps
+					tubehaus-app
 					xodus-nexus
 					learnharness
 					keyring

@@ -90,6 +90,47 @@ and a one-line pointer in the AGENTS.md index.
   `modules/scripts/setup_auth.py`; the copy in `modules/_archive/youtube-support/`
   is the retired original — don't edit it. Check health with `journalctl -u youtube-playlist-sync` and the quota
   graph in Google Cloud Console (YouTube Data API v3 → Quotas).
+- **TubeHaus** (MENTICIDE, `modules/server/tubehaus.nix`). Upstream's images, run
+  as rootful podman containers (`--cap-add=NET_ADMIN` for WARP; its routing stays
+  in the container's namespace). Three traps:
+  - **No server-setting env vars.** The server skips its first-start setup code
+    (`_installed_before()`) if `TUBEHAUS_AUTH` or any of `HT_PUBLIC_MODE`,
+    `HT_ACCOUNTS`, `HT_MAX_ACCOUNTS`, `HT_GUESTS`, `HT_SAVED_MAX_GB`,
+    `HT_MAX_HEIGHT`, `HT_MAX_VIEWERS`, `HT_RATE_PER_MIN`, `HT_NAME`, `HT_LINKS`,
+    `HT_SUB_LANG`, `HT_WHISPER_LANG`, `HT_OIDC_*` is set, and then env-fixed
+    `accounts` lets the first stranger sign up as owner. Only `HT_PUBLIC_URL` and
+    `HT_VID_PREFETCH` are safe. Settings live in `/var/lib/tubehaus/data/config.json`.
+  - **One network namespace.** `tubehaus-web` and `tubehaus-bgutil` run with
+    `--network=container:tubehaus`, so they are `partOf` its unit and restart
+    with it; the published port belongs on `tubehaus`.
+  - **Version coupling.** `tubehaus` and `tubehaus-web` images must be the same
+    `version`; YouTube breakage is fixed upstream, so a bump is the usual repair.
+    Image tags are the release without the `v` (`2.7.0`).
+    The desktop app (`modules/home-manager/apps/tubehaus-app.nix`) is versioned
+    separately (`app-v*` releases) but should be on the same minor.
+  - **The tunnel carries sync only, never video.** cloudflared forwards just the
+    `syncPath` regex (the apps' library endpoints); everything else is the
+    tunnel's 404, so no video can pass through Cloudflare. The web UI is for
+    SSH/Tailscale. The apps default to *Play videos through the server* ON, which
+    fails over this tunnel until switched off in each app. If an app version adds
+    a sync endpoint, add it to `syncPath`. Reason and Cloudflare-terms notes:
+    README "Video and the tunnel".
+  The playlist sync (`modules/scripts/tubehaus_sync.py`) only talks to the
+  loopback port with the owner account's password from
+  `/var/lib/tubehaus-sync/password`; the playlists exist only inside TubeHaus.
+- **cloudflared tunnel commands and sudo** <a id="cloudflared-tunnel-commands-and-sudo"></a>
+  — never hand the human `sudo cloudflared tunnel create|list|route|delete`.
+  `sudo` resets `HOME`, so root cannot find the origin cert and the command fails
+  with `Cannot determine default origin certificate path` /
+  `client didn't specify origincert path`. This has bitten more than once, and the
+  human is already logged in (`cloudflared tunnel login` was done as their own
+  user). The working form runs cloudflared as the user, without `sudo`:
+  `cloudflared tunnel create <app>` (writes `~/.cloudflared/<uuid>.json`), then
+  `sudo` only for the copy:
+  `sudo install -m 600 -o root -g root ~/.cloudflared/<uuid>.json /var/lib/cloudflared/<app>.json`
+  and `rm` the copy in the home directory. Do not copy the cert into
+  `/var/lib/cloudflared`. Agents cannot read that directory or the cert (the guard
+  blocks it), so the human runs these commands.
 - **Do not add a `nix flake check` step** back into `rebuild.sh` — the live
   rebuild feed is intentionally streamed through `bat` and only errors are shown
   on failure (see the `PIPESTATUS` handling).
