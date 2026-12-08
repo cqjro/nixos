@@ -56,6 +56,7 @@ Approximate idle RAM in parentheses; "closure" means disk only.
 | `discord` (Vesktop only) | `Super+O V` | xremap; the stock Discord client is switched off in `home.nix` | **~400-600 MB** |
 | `t3code` | `Super+O T` | xremap launches it | **~500 MB-1 GB** (Electron) and a local rebuild of the app: always build with `--build-host`. Its Hyprland snapshot helper is useless on niri. First thing to drop if memory is tight |
 | `proton-apps` (new) | Proton Mail (`Super+O P`), Proton VPN (GUI + CLI), Proton Pass | requested; split out of `apps-packages` so this host does not take the rest of that bag. Proton Drive has no Linux desktop client in nixpkgs, so there is none to include | Mail ~300-500 MB, Pass ~300 MB (both Electron), VPN GUI ~150 MB |
+| `tubehaus-app` | YouTube client (upstream's `.deb` in an FHS env), syncs with the self-hosted server | requested; library sync only, turn off "Play videos through the server" in the app | bundled JVM + mpv; not measured, close it when idle |
 | `obsidian` | `Super+O N` | xremap (installed from `home.nix`) | ~300-500 MB (Electron) |
 | `zathura` | PDF viewer | tiny; document viewing without a browser | ~30 MB |
 | `github-cli` | `gh` plus git's HTTPS credential helper | added on request | none idle |

@@ -11,7 +11,8 @@ Cloudflare tunnel. Follow the existing modules (`linkwarden.nix`,
 `actual-budget.nix`, `minsiflux.nix`) — each one **must**:
 
 1. **Pick a free local port** (in use: glance 8081, homepage 8082, linkwarden 8083,
-   miniflux 8084, reactflux 8085) and a `*.cqjro.ca` hostname. Bind the app to
+   miniflux 8084, reactflux 8085, abt sidecar 8086, t3code 8088, ntfy 8089,
+   beszel 8090, paperless 8091, tubehaus 8092) and a `*.cqjro.ca` hostname. Bind the app to
    `127.0.0.1:<port>` (nginx's `defaultListen` when reverse-proxying static
    content), never `0.0.0.0`.
 
@@ -30,8 +31,10 @@ Cloudflare tunnel. Follow the existing modules (`linkwarden.nix`,
 
 4. **Add the tunnel block**:
    `services.cloudflared.tunnels."<uuid>" = { credentialsFile = "/var/lib/cloudflared/<app>.json"; default = "http_status:404"; ingress = { "<host>.cqjro.ca" = "http://localhost:<port>"; }; };`
-   The tunnel UUID is an **identifier, not a secret**: once `cloudflared tunnel
-   create <app>` has made the tunnel, commit its real UUID here (all eight
+   The tunnel UUID is an **identifier, not a secret**: once the human has made the
+   tunnel (README "Cloudflare Tunnels" steps 1-3; `cloudflared tunnel …` runs
+   as the user, never under `sudo`, see
+   [gotchas](gotchas.md#cloudflared-tunnel-commands-and-sudo)), commit its real UUID here (all eight
    existing tunnels in `modules/server` are). The secret is the credentials JSON in
    `/var/lib/cloudflared/<app>.json`, which is never committed. Until the tunnel
    exists, use a placeholder UUID marked with a `# TODO:` comment. Keep the shared

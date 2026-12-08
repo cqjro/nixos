@@ -99,7 +99,9 @@ Agents never need this key: pushes go over HTTPS with the PAT from 4.1.
 
 - **Tunnel credentials** (`/var/lib/cloudflared/<app>.json`, 8 files). Not in
   git, so only needed if the files were readable by an agent. Rotate by creating
-  a replacement: `cloudflared tunnel create <app>-2`, copy its JSON over the
+  a replacement (run `cloudflared tunnel …` as your own user, never under `sudo`,
+  see README "Cloudflare Tunnels"):
+  `cloudflared tunnel create <app>-2`, copy its JSON over the
   credentials file, update the UUID in the module, add the DNS route
   (`cloudflared tunnel route dns <app>-2 <host>`), switch MENTICIDE, confirm the
   hostname answers, then `cloudflared tunnel delete <old>`.

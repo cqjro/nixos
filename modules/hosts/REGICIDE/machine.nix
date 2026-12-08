@@ -48,6 +48,7 @@
 						calibre
 						apps-packages
 						proton-apps
+						tubehaus-app
 						nixdatifier
 						inputs.self.modules.homeManager."3d-printing"
 						latex

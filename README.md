@@ -83,7 +83,7 @@ modules/
 │   ├── languages/     #   latex, language toolchains
 │   └── terminal/      #   zsh, ghostty, nvim, starship, yazi, btop, nom, ...
 ├── scripts/           # Helper scripts (window focus, pip move, keybind cheatsheet, theme-shots)
-├── server/            # MENTICIDE services: paperless, beszel, glance, homepage, actual-budget, linkwarden, miniflux, reactflux, cloudflared, tailscale, youtube
+├── server/            # MENTICIDE services: paperless, beszel, glance, homepage, actual-budget, linkwarden, miniflux, reactflux, tubehaus, cloudflared, tailscale, youtube
 ├── system/            # System-level config: games, minecraft, bigscreen, waydroid, ios-sideloading, tether, flatpak, rss-sources, vpn...
 └── theme/             # Everything color-related
     └── webstyling/    #   Per-site CSS themes for the browser
@@ -228,6 +228,21 @@ matches the rest of the config out of the box.
   backed by a `devShell` (`nix develop .#youtube-sync`). Its state (`config.json`,
   `token.json`) lives in `/var/lib/youtube-sync/`; `nix run .#youtube-sync-auth`
   mints a new OAuth token (see `docs/secrets.md` §4.8).
+- **TubeHaus** (`tube.cqjro.ca`, `modules/server/tubehaus.nix`) — a self-hosted
+  YouTube front end (no Google account, ads or tracking scripts; Cloudflare WARP
+  hides the server's address from YouTube). It is not in nixpkgs, so it runs from
+  upstream's images as three rootful podman containers sharing one network
+  namespace (server + WARP, web/Caddy, PO-token provider), pinned to one release
+  in the module. A systemd timer (`tubehaus-playlist-sync`, every 30 min, script
+  `modules/scripts/tubehaus_sync.py`) fills TubeHaus **playlists** from rules
+  ("jobs" in the module; the first is "Subscriptions Queue": new uploads from the
+  last 24 h of the subscribed channels, no Shorts or live streams). It reads
+  TubeHaus's own Subscriptions feed, so it needs no Google OAuth token or API
+  quota, but the playlists exist only inside TubeHaus (the `youtube` module still
+  fills the real YouTube playlist). The tunnel carries only the apps' library
+  sync (a path allowlist in the module, everything else answers 404), never
+  video; the desktop app is installed on the non-server hosts (`tubehaus-app`).
+  Limits and the first-start steps are in [TubeHaus](#tubehaus).
 - **System niceties** — Opt-in experimental features, auto-optimised store,
   Flatpak support, Minecraft + game launchers, Waydroid, iOS sideloading
   toolchain, `mtkclient`/`rockbox-utility` gadget firmware "doodads", VPN, and
@@ -733,35 +748,44 @@ the server.
 
 ```bash
 ssh <server>
-nix shell nixpkgs#cloudflared -c cloudflared tunnel login   # saves ~/.cloudflared/cert.pem
-sudo cp ~/.cloudflared/cert.pem /var/lib/cloudflared/cert.pem   # make it readable by the service
+cloudflared tunnel login   # prints a URL: open it on any machine, pick cqjro.ca; saves ~/.cloudflared/cert.pem
 ```
+
+`cert.pem` stays in your own `~/.cloudflared/`. It is an account-level
+certificate (it can create tunnels and edit DNS), so see
+[`docs/secrets.md`](docs/secrets.md) §4.3 on whether to keep it.
+
+> **Run every `cloudflared tunnel …` command as your own user, without `sudo`.**
+> `sudo` resets `HOME`, so root looks for the cert in root's default paths and
+> fails with `Cannot determine default origin certificate path. No file cert.pem
+> in [~/.cloudflared …]` / `client didn't specify origincert path`. Use `sudo`
+> only to copy the credentials JSON into `/var/lib/cloudflared` (step 3). Do not
+> copy the cert there: nothing needs it at runtime.
 
 ### 2. Create a tunnel per app
 
 ```bash
-sudo cloudflared tunnel create paperless   # prints a UUID, writes /var/lib/cloudflared/<uuid>.json
-sudo cloudflared tunnel create glance
-sudo cloudflared tunnel create beszel
-sudo cloudflared tunnel create miniflux
-sudo cloudflared tunnel create reactflux
+# no sudo: prints the tunnel UUID and writes ~/.cloudflared/<uuid>.json
+cloudflared tunnel create tubehaus
+# the same with another <app> name for paperless, glance, beszel, miniflux, reactflux
 # (linkwarden + actual-budget already have IDs, see their modules)
 ```
 
 Copy each UUID into the matching `tunnels."<uuid>" = { credentialsFile = ...; }`
-in `modules/server/{paperless,glance,beszel,miniflux,reactflux}.nix`.
+in `modules/server/{paperless,glance,beszel,miniflux,reactflux,tubehaus}.nix`.
 
-### 3. Point each credentials file where Nix expects it
+### 3. Install the credentials file where Nix expects it
+
+`sudo` is only for this copy; `$HOME` is expanded by your own shell first.
 
 ```bash
-sudo mkdir -p /var/lib/cloudflared
-sudo mv /var/lib/cloudflared/<uuid>.json /var/lib/cloudflared/paperless.json   # etc. per app
-sudo chown root:root /var/lib/cloudflared/*.json && sudo chmod 600 /var/lib/cloudflared/*.json
+sudo install -m 600 -o root -g root ~/.cloudflared/<uuid>.json /var/lib/cloudflared/<app>.json
+rm ~/.cloudflared/<uuid>.json   # the copy in your home is the tunnel's secret too
 ```
 
 (`credentialsFile` paths used by the modules: `paperless.json`, `glance.json`,
 `beszel.json`, `linkwarden.json`, `actual-budget.json`, `miniflux.json`,
-`reactflux.json`.)
+`reactflux.json`, `tubehaus.json`.)
 
 ### 4. Add DNS CNAME records (Cloudflare dashboard → DNS)
 
@@ -777,6 +801,7 @@ For each app hostname add a **CNAME** pointing at `<tunnel-uuid>.cfargotunnel.co
 | Actual Budget | `budget.cqjro.ca` |
 | Miniflux | `feed.cqjro.ca` |
 | ReactFlux | `flux.cqjro.ca` |
+| TubeHaus | `tube.cqjro.ca` (local port `8092`) |
 
 The ingress rules in the Nix modules handle the traffic; DNS is the only thing
 you manage in the dashboard (no `certificateFile` is used here).
@@ -828,6 +853,9 @@ ssh <server> systemctl restart cloudflared-tunnel-*.service
   `BASE_URL`-matching "External base URL" if you change hosts).
 - ReactFlux → `https://flux.cqjro.ca` (add the server as `https://feed.cqjro.ca`
   and paste the Miniflux API token from above; it stores config in your browser).
+- TubeHaus → first-start setup first (see [TubeHaus](#tubehaus)). `https://tube.cqjro.ca`
+  is the **sync endpoint for the apps** and answers 404 in a browser by design;
+  the web UI is `http://localhost:8092` through an SSH tunnel or over Tailscale.
 
 The feed-sync unit (`miniflux-rss-sync`) needs its own Miniflux API key (Settings
 → API Keys, description e.g. "rss-sync MENTICIDE"), stored where only the
@@ -839,6 +867,168 @@ printf '%s' "$K" | sudo install -m 600 -o miniflux -g miniflux /dev/stdin /var/l
 unset K
 sudo systemctl restart miniflux-rss-sync
 ```
+
+### TubeHaus
+
+`modules/server/tubehaus.nix`, [upstream](https://github.com/biolend83/tubehaus)
+(AGPL-3.0, one maintainer, beta). Podman runs three containers in one network
+namespace; only `127.0.0.1:8092` is published, and cloudflared maps
+`tube.cqjro.ca` to it, **for the apps' library-sync endpoints only** (see
+[Video and the tunnel](#video-and-the-tunnel)). Library, accounts and settings are in
+`/var/lib/tubehaus/data` (**back this up**, or use Settings → My data → Export);
+the WARP registration is in `/var/lib/tubehaus/warp` (disposable).
+
+**First start** (do this *before* the DNS record exists, so nobody else can reach
+the address meanwhile):
+
+1. After the switch the first start pulls ~2 GB of images; watch
+   `sudo journalctl -fu podman-tubehaus`. Check `sudo podman ps` shows
+   `tubehaus` as `healthy`, then run the upstream self-check:
+   `sudo podman exec tubehaus python3 /app/server/tubehaus_server.py --doctor`
+   (every line `[ok]`; the live-stream/whisper lines are optional).
+2. Open it through an SSH tunnel: `ssh -L 8092:127.0.0.1:8092 <MENTICIDE>`, then
+   `http://localhost:8092`. A new server asks for a 6-digit **setup code**, printed
+   once in the log (`sudo podman logs tubehaus 2>&1 | grep -A1 'setup code'`),
+   then how it will be used: pick **Just me** and make your account (the module's
+   `syncAccount` is `cairo`; change it there if you pick another name).
+3. Create the sync password file (same password as that account; typed at a hidden
+   prompt, never on a command line):
+   ```bash
+   printf 'TubeHaus password: '; read -rs P; echo
+   printf '%s' "$P" | sudo install -m 600 -o tubehaus-sync -g tubehaus-sync /dev/stdin /var/lib/tubehaus-sync/password
+   unset P
+   ```
+4. Import your subscriptions (Settings → My data → Import from file; Google
+   Takeout `subscriptions.csv`, an OPML or a NewPipe/FreeTube export all work).
+   TubeHaus keeps its own subscription list from then on: it does **not** follow
+   later changes on youtube.com.
+5. Test the sync once, then let the timer run it:
+   `sudo systemctl start tubehaus-playlist-sync && journalctl -u tubehaus-playlist-sync -n 30`.
+   A "Subscriptions Queue" playlist appears under Library → Playlists.
+
+**Do not set any server-setting variable in the module** (`TUBEHAUS_AUTH`,
+`HT_NAME`, `HT_ACCOUNTS`, `HT_MAX_ACCOUNTS`, `HT_GUESTS`, `HT_PUBLIC_MODE`,
+`HT_SAVED_MAX_GB`, `HT_SUB_LANG`, `HT_OIDC_*`, …): one of them makes the server
+skip the setup code, and a fixed `TUBEHAUS_AUTH=accounts` lets the first stranger
+to open the address make the owner account. Change settings in the web UI instead
+(Settings → Server settings).
+
+**Playlist sync.** `tubehaus-playlist-sync` runs `modules/scripts/tubehaus_sync.py`
+with the job list in the module (`syncJobs`). A job is one playlist plus the rule
+that fills it (`source = "subscriptions"`, `lookback_hours`, `exclude_shorts`,
+`exclude_live`, `min_length`/`max_length`, `group` = a TubeHaus subscription
+group, `channels`, `max_items`, `newest_first`; header of the script lists them
+all). Add another attrset to `syncJobs` for another playlist (for example
+`{ name = "tech"; playlist = "Tech"; group = "Tech"; lookback_hours = 72; }`), or
+register a new `source` function in the script for a different kind of rule.
+It signs in over HTTP Basic as the owner account on the loopback port only
+(`IPAddressAllow = localhost`), reads the same feed as the Subscriptions page,
+and never touches youtube.com or the YouTube Data API.
+
+**Limits and considerations** (from the upstream README):
+
+- **Playlists live only in TubeHaus.** They cannot be played from the YouTube app
+  or Android Auto; the existing `youtube-playlist-sync` still fills the real one.
+- **Age-restricted, members-only and paid videos do not play** (no Google account).
+- **Library is per account on the server**; with "Just me" there is exactly one.
+  Anyone who can open the address and has no account can only reach the sign-in page.
+- **Sign-in rate limits are shared.** Caddy replaces `X-Forwarded-For`, so the server
+  sees one private address for every visitor and its 10-attempts-per-10-minutes
+  sign-in limit applies to everyone together: a stranger spamming wrong passwords
+  can lock sign-in for ten minutes (open sessions keep working; the sync retries
+  at the next tick).
+- **YouTube breaks third-party clients every few months.** When videos stop playing:
+  read the [release notes](https://github.com/biolend83/tubehaus/releases), bump
+  `version` in the module (server and web images must match), rebuild, switch.
+- **WARP rotates the exit address when YouTube flags it** (look for `[warp] rotated`
+  in the logs); if it never connects, the container may also need
+  `--device=/dev/net/tun` (add it to `extraOptions`).
+
+### Video and the tunnel
+
+TubeHaus can stream video through itself, and the self-hosted **web app always
+does**: the browser asks the server, which fetches from YouTube (through WARP)
+and relays every byte (`/companion/videoplayback`, `/api/p/hls`, `/api/p/dash`,
+`/latest_version`). The upstream README says so ("video is streamed through your
+server. Watch your provider's traffic limits"). The **apps** are different, with
+one catch:
+
+- The apps talk to YouTube themselves. Connected to a server, they sync only the
+  library (subscriptions, history, positions, playlists, a few KB of JSON).
+- **But "Play videos through the server" is ON by default** in the apps
+  (`serverPlayback = true`, `Library.kt` on upstream's `linux-app`/`android-app`
+  branches; the Linux app's README still says "videos never go through a TubeHaus
+  server", which that code contradicts). With it on, an app routes its video via
+  the server. Turn it **off** in each app: Settings → TubeHaus server → *Play
+  videos through the server*.
+
+**Cloudflare's terms.** The Service-Specific Terms let Cloudflare "disable or
+limit your access to or use of the CDN … if you use or are suspected of using the
+CDN without such Paid Services to serve video or a disproportionate percentage of
+pictures, audio files, or other large files"; outside Enterprise the paid
+services (Stream, R2, Images) are the route for video. Cloudflare's 2023 blog says
+video is fine on the CDN when a Cloudflare service hosts it. The text names the
+**CDN**, not Tunnel, and Cloudflare's own staff and the community disagree on
+whether personal Tunnel streaming is covered (some users reported warnings after
+heavy Tunnel streaming), so assume it could be enforced. Library sync is not
+video and is not at risk. Streaming video through this tunnel would be.
+
+So the module enforces it instead of trusting a setting: cloudflared forwards only
+the exact paths the apps call to sync (`syncPath` in `modules/server/tubehaus.nix`:
+`/api/p/health`, `/api/p/auth/me`, and `/api/p/yt/` `export|import|list|sub|pos|
+watched|mstate|hist/del|rec|rec/{merge,reset,sig}|pl/{new,del,move,rename}`);
+every other path, including the web app, `/api/v1/*`, `/companion/*`, `/api/p/hls`,
+`/api/p/dash`, `/api/p/live`, `/api/p/yt/dl` and `/api/p/yt/saved/file`, gets the
+tunnel's 404. An app left on "Play videos through the server" then fails to play
+(upstream does not retry the device's own engine on that error, as far as I could
+tell) instead of silently streaming through Cloudflare: switch the toggle off.
+Consequences:
+
+- `https://tube.cqjro.ca` in a browser shows a 404. The web UI is
+  `http://localhost:8092` through `ssh -L 8092:127.0.0.1:8092 <MENTICIDE>`, or over
+  Tailscale (the module publishes only loopback; `tailscale serve` is run by the
+  human). Watching in the web app is therefore a Tailscale thing, never the tunnel.
+- The app's "Sign in with the browser" needs the `/activate` page and does not work
+  through the tunnel; enter the account name and password in the app instead.
+- Send to TV and the server's downloads (`/yt/cast/*`, `/yt/dl`) do not work through
+  the tunnel either.
+- If a new app version needs another sync endpoint, sync reports an error: add the
+  path to `syncPath`.
+
+**Check that the block works** (from any machine, after the DNS record exists;
+the first four must be `404`, the last two prove the sync path still reaches the
+server):
+
+```bash
+for p in / /api/v1/videos/dQw4w9WgXcQ /companion/videoplayback /api/p/yt/dl /api/p/health /api/p/yt/export; do
+  printf '%-34s' "$p"; curl -s -o /dev/null -w '%{http_code}\n' "https://tube.cqjro.ca$p"
+done
+```
+
+Expected: `404` for the first four, `200` for `/api/p/health` and `401` (or `403`) for
+`/api/p/yt/export` (it reached the server, which wants a login). A `200` on any
+of the first four means the `path` rule is not active: do not use the apps until
+it is fixed.
+
+**Changing or removing it.** The whole mechanism is the `path = syncPath;` line in
+the tunnel's `ingress` and the `syncPath` regex at the top of
+`modules/server/tubehaus.nix`. Add an endpoint by extending the regex (Go/RE2
+syntax: anchored, no lookahead). Deleting the `path` line sends every request,
+including video, through Cloudflare again, which is exactly what this is there
+to avoid. To use the web app away from home without the tunnel, use Tailscale.
+
+### Desktop app (non-server hosts)
+
+`modules/home-manager/apps/tubehaus-app.nix` (`tubehaus-app` on THEOCIDE, REGICIDE
+and CHRONOCIDE) installs upstream's Linux app: the release `.deb`, pinned by hash,
+run in an FHS environment with libmpv. It is a bundled-JVM Compose app (memory
+use not measured; on the 4 GB CHRONOCIDE close it when not watching). Bump `version`
+(the `app-v*` release, which is numbered separately from the server's `v*`) and the
+hash together. After the first switch, in the app: Settings → TubeHaus server →
+address `https://tube.cqjro.ca`, the account name and password, **Connect**; then
+turn **off** *Play videos through the server*. The app then keeps its subscriptions,
+history, positions and playlists in step with the server (and so with the
+"Subscriptions Queue" playlist the timer fills).
 
 ### T3 Code on MENTICIDE
 
@@ -998,6 +1188,9 @@ across rebuilds.
 | `/var/lib/glance/glance.env` | `glance:glance` | 0600 | glance (EnvironmentFile) |
 | `/var/lib/miniflux/admin.env` | `miniflux:miniflux` | 0600 | miniflux (EnvironmentFile) |
 | `/var/lib/miniflux/api-token` | `miniflux:miniflux` | 0600 | miniflux-rss-sync (`RSS_SYNC_TOKEN_FILE`) |
+| `/var/lib/tubehaus{,/data,/warp}` | `root:root` | 0700 | the TubeHaus containers (rootful podman; library, accounts, WARP registration) |
+| `/var/lib/tubehaus-sync` | `tubehaus-sync:tubehaus-sync` | 0700 | tubehaus-playlist-sync |
+| `/var/lib/tubehaus-sync/password` | `tubehaus-sync:tubehaus-sync` | 0600 | tubehaus-playlist-sync (via credential) |
 | `/var/lib/t3code` | `t3code:t3code` | 0700 | t3code (incl. `.claude/` login and `.config/gh/hosts.yml` token) |
 
 Admin access is via `sudo` (`cairo` is in `wheel`) — keep the service dirs at
@@ -1053,7 +1246,7 @@ This file is never tracked by git and is only used for API authentication, not f
 ```bash
 ssh <server>
 sudo journalctl -u cloudflared-tunnel-<app> -f
-sudo cloudflared tunnel list
+cloudflared tunnel list   # as your own user, no sudo (it needs your ~/.cloudflared/cert.pem)
 curl -s http://127.0.0.1:8091 -H "Host: docs.cqjro.ca" | head    # app up on the origin?
 ```
 

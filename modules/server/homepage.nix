@@ -66,6 +66,13 @@
 								abbr = "RF";
 							};
 						}
+						{
+							"TubeHaus" = {
+								href = "https://tube.cqjro.ca";
+								description = "YouTube client";
+								abbr = "TH";
+							};
+						}
 					];
 				}
 			];
