@@ -50,7 +50,7 @@ let
 	];
 in
 {
-	flake.modules.nixos.tubehaus = { pkgs, ... }:
+	flake.modules.nixos.tubehaus = { pkgs, lib, ... }:
 	let
 		syncConfig = pkgs.writeText "tubehaus-sync.json" (builtins.toJSON {
 			url = "http://127.0.0.1:${toString port}";
@@ -131,15 +131,19 @@ in
 
 		# Containers that borrow tubehaus's network namespace lose it when it is
 		# restarted, so restart them with it. First start pulls ~2 GB of images.
+		# nixpkgs' oci-containers module sets TimeoutStartSec = 0 (no limit) on
+		# every container unit, so a plain value here is a conflicting definition
+		# (the MENTICIDE eval fails); mkForce keeps a bounded wait instead of a
+		# switch that can hang forever on an unreachable registry.
 		systemd.services = {
-			"podman-tubehaus".serviceConfig.TimeoutStartSec = "20min";
+			"podman-tubehaus".serviceConfig.TimeoutStartSec = lib.mkForce "20min";
 			"podman-tubehaus-web" = {
 				partOf = [ "podman-tubehaus.service" ];
-				serviceConfig.TimeoutStartSec = "20min";
+				serviceConfig.TimeoutStartSec = lib.mkForce "20min";
 			};
 			"podman-tubehaus-bgutil" = {
 				partOf = [ "podman-tubehaus.service" ];
-				serviceConfig.TimeoutStartSec = "20min";
+				serviceConfig.TimeoutStartSec = lib.mkForce "20min";
 			};
 		};
 
