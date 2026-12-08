@@ -158,7 +158,7 @@
 			"label": "paperless-ngx torch relax",
 			"registryRow": 19,
 			"slug": "paperless-torch-relax",
-			"title": "paperless-ngx requires torch<2.15 but nixpkgs has torch 2.15.0 (relaxed locally)",
+			"title": "paperless-ngx requires torch below 2.15 but nixpkgs has torch 2.15.0 (relaxed locally)",
 			"action": "auto-pr",
 			"probes": [
 				{ "type": "file", "repo": "NixOS/nixpkgs", "path": "pkgs/by-name/pa/paperless-ngx/package.nix", "ref": "nixos-unstable", "mustContain": ["\"torch\""] }

@@ -34,6 +34,8 @@ Notes:
   in the commit that adds the workaround, and delete from both when removing it.
 - The probe entry in `docs/schedules/upstream-probes.json` should have a short `label` (optional, falls back to the long title; the
   "Workaround" cell of the daily report table, e.g. `opencode from previous nixpkgs`).
+  A `title` is printable ASCII, at most 200 characters, and must not contain `<`, backtick, `[`, `]`, `|`, `@` or `://`
+  (`schedule-precheck` rejects it as `bad title`; write "below 2.15", not `<2.15`).
   The scheduled check lists every row here each day; row numbers may have gaps (no row 7).
   It reads the registry rows **and** `upstream-probes.json` from `origin/master`, so a row and
   its probe entry take effect on merge (no host switch); a row merged without its probe entry
