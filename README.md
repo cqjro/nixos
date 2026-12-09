@@ -901,7 +901,7 @@ the address meanwhile):
    `http://localhost:8092`. A new server asks for a 6-digit **setup code**, printed
    once in the log (`sudo podman logs tubehaus 2>&1 | grep -A1 'setup code'`),
    then how it will be used: pick **Just me** and make your account (the module's
-   `syncAccount` is `cairo`; change it there if you pick another name).
+   `syncAccount` is `cqjro`; change it there if you pick another name).
 3. Create the sync password file (same password as that account; typed at a hidden
    prompt, never on a command line):
    ```bash
