@@ -118,6 +118,14 @@ and a one-line pointer in the AGENTS.md index.
   The playlist sync (`modules/scripts/tubehaus_sync.py`) only talks to the
   loopback port with the owner account's password from
   `/var/lib/tubehaus-sync/password`; the playlists exist only inside TubeHaus.
+  - **`IPAddressAllow` and podman ports.** `127.0.0.1:8092` is a podman port
+    mapping, so the kernel rewrites the destination to the container's address
+    on podman's bridge (`10.88.0.0/16`) before a unit's `IPAddressDeny=any`
+    filter sees the packet. `IPAddressAllow = "localhost"` alone makes every
+    request time out (the host's own `curl` works, so it looks like a healthy
+    server). Any hardened unit that calls a published container port must also
+    allow `10.88.0.0/16`; test with `systemd-run -p IPAddressDeny=any -p
+    IPAddressAllow=...`, not a bare `curl`.
 - **cloudflared tunnel commands and sudo** <a id="cloudflared-tunnel-commands-and-sudo"></a>
   — never hand the human `sudo cloudflared tunnel create|list|route|delete`.
   `sudo` resets `HOME`, so root cannot find the origin cert and the command fails

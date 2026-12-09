@@ -203,8 +203,12 @@ in
 				NoNewPrivileges = true;
 				CapabilityBoundingSet = "";
 				RestrictAddressFamilies = [ "AF_INET" "AF_INET6" ];
+				# 127.0.0.1:${toString port} is a podman port mapping: the kernel rewrites
+				# the destination to the container's address on podman's default bridge
+				# (10.88.0.0/16) before this filter sees the packet, so "localhost" alone
+				# blocks every request (it times out). Allow that bridge too.
 				IPAddressDeny = "any";
-				IPAddressAllow = "localhost";
+				IPAddressAllow = [ "localhost" "10.88.0.0/16" ];
 			};
 		};
 
