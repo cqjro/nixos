@@ -58,6 +58,16 @@
 					glib
 					xdg-utils # opens links in the default browser
 				];
+				# Under Hyprland (XWayland) the Java window keeps its first size and
+				# draws in a corner of the tiled window, surrounded by black, because
+				# AWT assumes a reparenting window manager. This is the standard fix
+				# for Java GUIs on tiling compositors. Known limit: XWayland draws at
+				# 1x and Hyprland stretches it, so on THEOCIDE's 1.5x BenQ the app is
+				# a little blurry; the 1.0x OLED is sharp. Not fixable from here: the
+				# app is Compose/Skiko on AWT, which has no native Wayland backend.
+				profile = ''
+					export _JAVA_AWT_WM_NONREPARENTING=1
+				'';
 				runScript = "${unpacked}/opt/tubehaus/bin/TubeHaus";
 				extraInstallCommands = ''
 					install -m 444 -D ${desktopItem}/share/applications/tubehaus.desktop \

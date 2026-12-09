@@ -1041,6 +1041,15 @@ turn **off** *Play videos through the server*. The app then keeps its subscripti
 history, positions and playlists in step with the server (and so with the
 "Subscriptions Queue" playlist the timer fills).
 
+The app runs under XWayland on Hyprland. The wrapper sets
+`_JAVA_AWT_WM_NONREPARENTING=1`; without it the window draws at its first size in
+a corner of the tiled window with black bars (resizing does not help). XWayland
+renders at 1x and Hyprland stretches it, so on a fractionally scaled monitor
+(THEOCIDE's 1.5x BenQ) the app is slightly blurry while the 1.0x OLED is sharp.
+That is a limit of the app (Compose/Skiko on AWT has no native Wayland backend),
+and the global `xwayland.force_zero_scaling` is not worth setting for it, since it
+would make every other XWayland app tiny.
+
 ### T3 Code on MENTICIDE
 
 Agents can run on either machine because **each machine runs its own T3 server**

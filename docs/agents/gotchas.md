@@ -118,6 +118,11 @@ and a one-line pointer in the AGENTS.md index.
   The playlist sync (`modules/scripts/tubehaus_sync.py`) only talks to the
   loopback port with the owner account's password from
   `/var/lib/tubehaus-sync/password`; the playlists exist only inside TubeHaus.
+  - **Desktop app window.** The Java app needs `_JAVA_AWT_WM_NONREPARENTING=1`
+    (set in the `buildFHSEnv` `profile` of `tubehaus-app.nix`), or under Hyprland
+    it draws in a corner of the window with black bars and resizing does not
+    help. It runs under XWayland, so it is blurry on the 1.5x monitor; do not
+    "fix" that with `xwayland.force_zero_scaling`, which shrinks every XWayland app.
   - **`IPAddressAllow` and podman ports.** `127.0.0.1:8092` is a podman port
     mapping, so the kernel rewrites the destination to the container's address
     on podman's bridge (`10.88.0.0/16`) before a unit's `IPAddressDeny=any`
