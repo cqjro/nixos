@@ -34,7 +34,7 @@ let
 	syncDir = "/var/lib/tubehaus-sync"; # holds `password` (the TubeHaus account's password), 0600
 	# The TubeHaus account the sync signs in as: the one made on first start
 	# (README: "TubeHaus first start"). 3-24 characters of a-z, 0-9 and _.
-	syncAccount = "cairo";
+	syncAccount = "cqjro";
 	# One job = one TubeHaus playlist plus the rule that fills it. Add another
 	# entry for another playlist; see the header of tubehaus_sync.py for every field.
 	syncJobs = [
