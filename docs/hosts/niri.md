@@ -87,7 +87,7 @@ cursor from `stylix.cursor`.
 - 3-finger workspace swipe works natively in niri; there is no option for it.
 
 niri-only extras are on keys the xremap chains do not use (`Mod+Return`,
-`Mod+Space`, `Alt+Tab`, `Mod+Tab` overview, `Mod+Ctrl+H/J/K/L`, `Mod+,/.`,
+`Mod+Space`, `Mod+Tab` overview, `Mod+Ctrl+H/J/K/L`, `Mod+,/.`,
 `Mod+-/=`, `Mod+Shift+F/C/R/E`, `Mod+Shift+/` hotkey overlay). xremap uses `Super` +
 `T/O/P/G/B/R/X/A/D/C` and `/` as chain prefixes in both sessions. No window-manager
 bind uses those chords: the mapped binds on `Q/V/F/H/J/K/L/S` and the workspace
