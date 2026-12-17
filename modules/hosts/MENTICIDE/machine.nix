@@ -60,7 +60,7 @@
 			# MENTICIDE defines its own user block instead of importing the shared
 			# essentials/users module, so the zsh login shell must be set here too —
 			# otherwise SSH sessions land in bash and the home-manager zsh aliases
-			# (rebuild, config-sync, cd=z, …) plus zoxide integration never load.
+			# (rebuild, cd=z, …) plus zoxide integration never load.
 			# Do not import essentials/users.nix here instead: its extraGroups
 			# reference seat/plugdev, which no module MENTICIDE imports creates, so
 			# activation would fail with "group does not exist"; it would also

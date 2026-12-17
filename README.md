@@ -51,7 +51,6 @@ rebuild.sh             # Staged rebuild (check/eval/build/test/switch/push/gener
 AGENTS.md              # Shared agent guidance (CLAUDE.md imports it for Claude Code)
 .claude/               # Reviewer subagents and workflow skills (start-todo, ship-pr, merge-pr)
 .github/               # Pull request template
-start.sh               # Startup script run by Hyprland and niri: loads the SSH agent (no config pull)
 TODO.md                # Planned updates to the config (wishlist, not tracked as issues)
 docs/hosts/            # Per-host guides (CHRONOCIDE: app list, install order, verify checklist)
 docs/agents/           # On-demand agent reference: workflow, review tiers, recipes, registry, gotchas
@@ -470,16 +469,6 @@ become GitHub issues and `auto/<slug>` worker branches with PRs; nothing pulls o
   | `switch HOST [-m MSG] [--target USER@IP]` | `master` only: fetch and fast-forward to `origin/master`, commit a dirty tree with MSG, then switch | sudo |
   | `push` | push the current branch (never forced; `master` only from a terminal) | git credentials |
   | `generations [--target USER@IP]` | each generation with the commit/PR it was built from | none |
-- `start.sh` — run from Hyprland on login: sets up the SSH agent with a GUI
-  passphrase prompt. It no longer pulls the config: git is managed through T3
-  threads and PRs, and `./rebuild.sh switch` fast-forwards `master` itself
-  (see [How start.sh works](#how-startsh-works) below).
-- `modules/scripts/config-sync.sh` — a manual, rarely needed config pull: verifies GitHub
-  SSH auth and does the stash/pull/stash-pop against `~/.nixos`. Available from
-  any terminal as the `config-sync` zsh alias (`bash
-  ${../../scripts/config-sync.sh}`), so it works outside of login — e.g. midway
-  through a session or SSH'd into MENTICIDE (needs the SSH key loaded in an agent;
-  `start.sh` does this on login). Logs to `~/.nixos/.log/config-sync.log`.
 - `modules/scripts/focus-window.sh` — focus an app by class/title or launch it.
 - `modules/scripts/keybind-cheatsheet.sh` — render the xremap keymap as a
   cheatsheet (`Super+K X`).
@@ -499,68 +488,6 @@ become GitHub issues and `auto/<slug>` worker branches with PRs; nothing pulls o
 - `modules/scripts/abt-browser-shim.js` — the Actual Budget Tweaks browser shim
   (upstream shim + the Stylix theme seed); stamped with the palette at build
   time, see [Actual Budget theming](#actual-budget-theming).
-
-### How `start.sh` works
-
-`start.sh` loads your SSH key into an agent every time you log in, without
-blocking the desktop. Hyprland launches it on session start
-(`hl.exec_cmd("bash $HOME/.nixos/start.sh")` in the `hyprland.start` hook in
-`modules/home-manager/desktop/hyprland.nix`), and the final line
-(`main "$@"`) runs it in the background.
-
-The flow:
-
-1. **Logging** — everything is written to `~/.nixos/.log/start.log`
-   (`[INFO]/[WARN]/[ERROR]`), and key milestones are surfaced as desktop
-   notifications via `notify-send`.
-2. **Wait for desktop** — sleeps 2s so the session is fully up before anything
-   tries to show a GUI.
-3. **Key check** — bails out if `~/.ssh/id_ed25519` is missing (adjustable at the
-   top of the script).
-4. **GUI askpass** — sets `SSH_ASKPASS` to `openssh-askpass`'s GTK dialog
-   (`/run/current-system/sw/libexec/gtk-ssh-askpass`) and exports
-   `DISPLAY=:0` + `SSH_ASKPASS_REQUIRE=force` so every passphrase prompt is
-   answered by a popup instead of a terminal. This is why the script only works
-   from a session with a display.
-5. **SSH agent** — starts `ssh-agent` if none is running and saves
-   `SSH_AUTH_SOCK`/`SSH_AGENT_PID` to `~/.ssh/agent-info` (chmod 600) so
-   unrelated processes can reuse the same agent.
-6. **Load the key** — `ssh-add`s `~/.ssh/id_ed25519` through the GUI prompt
-   (detached from any TTY with `setsid` so it never blocks on stdin).
-
-There is no config sync step any more. `~/.nixos` stays a clean `master` that
-only changes when you switch: `./rebuild.sh switch HOST` fetches and
-fast-forwards it first. Branch work happens in T3 worktrees and reaches
-`master` through merged PRs.
-
-### `config-sync.sh` (the `config-sync` alias)
-
-The GitHub check and the stash/pull/pop logic live in
-`modules/scripts/config-sync.sh`. Nothing runs it automatically any more, and
-you rarely need it: `./rebuild.sh switch` already fast-forwards `master`. It is
-kept for pulling `~/.nixos` by hand without switching:
-
-- **Anywhere in a terminal** — `config-sync` (zsh alias wired in
-  `modules/home-manager/terminal/zsh.nix`, like `rebuild`).
-- **SSH'd into MENTICIDE** — same `config-sync` command, as long as the SSH key is
-  loaded in that agent (`ssh-add ~/.ssh/id_ed25519`).
-
-The sync itself:
-
-1. **Verify GitHub** — `ssh -T git@github.com` confirms the key is authorised
-   (non-fatal — a failure only warns and continues).
-2. **Stash** — any local uncommitted changes are stashed before pulling, so your
-   edits are never lost or clobbered.
-3. **Pull** — `git pull origin master` with a 30s timeout.
-4. **Pop** — the stash is restored on success (you keep your local edits), and
-   also if the pull failed, so nothing is stranded. If `~/.nixos` exists but
-   isn't a repo, it warns instead of stomping on it.
-
-If the pull succeeds you keep your local edits; on failure the stash is restored
-and the script exits with status 1. The whole thing is safe to re-run anywhere —
-`git pull` is idempotent — and the `.log/` files are gitignored.
-Note that the askpass step in step 4 requires `openssh-askpass` to be installed
-(e.g. via `modules/essentials/ssh.nix`).
 
 ### Tether pairing (per desktop host)
 
