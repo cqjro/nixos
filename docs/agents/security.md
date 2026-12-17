@@ -261,10 +261,11 @@ Allow, ask and deny summary (full lists are in the Nix file):
   - destructive git (`reset --hard`, `clean`, `branch -D/-f`, `update-ref`,
     `reflog expire`, `gc`, `stash drop/clear`, `worktree remove/prune`);
   - `gh pr merge` (approving that card **is** the merge approval: the owner's
-    token cannot approve its own PR on GitHub), `gh pr update-branch/comment/close`, `gh issue delete` (not reversible;
-    added after the Auto classifier let a delete run unprompted in the 2026-12-17
-    smoke test of `gh issue close`, so in Auto this ask is still answered by
-    the classifier, while Full access blocks it),
+    token cannot approve its own PR on GitHub),
+    `gh pr update-branch/comment/close`, `gh issue delete` (not reversible;
+    added after the Auto classifier let a delete run unprompted in the
+    2026-12-17 smoke test of `gh issue close`, so in Auto this ask is still
+    answered by the classifier, while Full access blocks it),
     `gh api`, `gh repo/release/secret/variable/workflow/gist` writes;
   - `systemctl start/stop/restart/…`.
 - **Deny:**
