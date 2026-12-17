@@ -353,9 +353,9 @@ Code, with `gh` for GitHub. T3 Code's window snapshots work on Hyprland because
   to GitHub and nixos.org; secrets and the T2 firmware are denied; a
   `claude-guard` hook blocks dangerous commands (secret paths, `curl | sh`,
   force pushes, `tailscale serve`, firmware reads). Branch commits, `gh pr
-  create`, `gh issue close` and `rebuild.sh check|eval|build` run without a prompt; `sudo`,
-  `rebuild.sh switch|test|push`, `git push`, commits on `master` and `gh pr
-  merge` ask. Only hooks from the managed policy run. A second hook,
+  create`, `gh issue close` and `rebuild.sh check|eval|build` run without a
+  prompt; `sudo`, `rebuild.sh switch|test|push`, `git push`, commits on
+  `master` and `gh pr merge` ask. Only hooks from the managed policy run. A second hook,
   `secret-guard`, blocks a message or tool call that carries a key or token and
   guards the T2 firmware paths (on THEOCIDE and MENTICIDE; `docs/secrets.md`).
   Full access keeps the sandbox, denies and guard but refuses every `ask`

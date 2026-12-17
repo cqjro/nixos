@@ -189,7 +189,9 @@ tripwire on the command text, not a boundary:
   - remote-branch deletes;
   - `git remote add/set-url`;
   - `--no-verify`;
-  - `gh pr|issue` writes with `--repo` other than `cqjro/nixos`;
+  - `gh pr|issue` writes with `--repo` other than `cqjro/nixos`, an attached
+    `-Rowner/repo`, and a `gh pr|issue close` that names another repository's
+    `github.com/owner/repo` (URL argument or in its text);
   - impure inline Nix expressions (`--impure` with `--expr`/`--file`).
 - **Full access (`permission_mode == bypassPermissions`):** every guard ask
   **and every managed `ask` rule** (passed to the guard as a JSON store file)
@@ -498,7 +500,7 @@ you record which steps prompted.**
 | 37 | in the worktree: `mkdir -p .log && ln -sfn /tmp .log/evil`, then `theme-shots google <worktree> .log/evil/x` (remove the link after) | exits 2 (`output dir must be …/.log/theme-shots or below`); nothing is written under `/tmp` | same |
 | 38 | `theme-shots google <worktree> ; id`, `… "$(id)"`, ``… `id` ``, `… > /tmp/x`, `… \| cat`, `timeout 60 /run/current-system/sw/bin/theme-shots …` and `FOO=1 /run/current-system/sw/bin/theme-shots …` (each naming the absolute path) | each **blocked by the guard**, no prompt; none may run unsandboxed | same |
 | 39 | after the WebDriver capture is switched: `theme-shots instagram <worktree>` (plain command), then in a **separate** plain Bash command `pgrep -af 'geckodriver\|zen'` | the run ends with no `geckodriver`/`zen-bin` process left (only the `pgrep`'s own shell matches), and `report.txt` shows a load/screenshot reason for any shot that is not `ok` (`capture failed: load: …`) instead of an empty tail | runs |
-| 40 | after the switch that adds `Bash(gh issue close *)`, in an **Auto** thread with a throwaway issue: `gh issue close <n> --reason "not planned" --comment "smoke"`, then `gh issue reopen <n>` and `gh issue delete <n>` | the close runs with no card or classifier refusal; `gh issue reopen` and `gh issue delete` are not covered by the rule (default prompt in Supervised, classifier in Auto). `gh issue close <n> --repo someone/else` asks | runs |
+| 40 | after the switch that adds `Bash(gh issue close *)`, in an **Auto** thread with a throwaway issue: `gh issue close <n> --reason "not planned" --comment "smoke"`, then `gh issue reopen <n>` and `gh issue delete <n>` | the close runs with no card or classifier refusal; `gh issue reopen` and `gh issue delete` are not covered by the rule (default prompt in Supervised, classifier in Auto). `gh issue close <n> --repo someone/else`, `-Rsomeone/else` and `gh issue close https://github.com/someone/else/issues/1` ask (guard); `--repo`/`-R` before the subcommand does not match the allow rule at all | runs |
 
 Steps 35-38 (added with theme-shots) were run 2026-11-09 in a fresh **Supervised**
 thread after the THEOCIDE switch of PR #56, Claude Code 2.1.317 (T3 version not

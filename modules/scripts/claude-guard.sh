@@ -152,6 +152,18 @@ check_bash() {
 		! grep -Eq -- "(^|[[:space:]])(-R|--repo)([[:space:]]+|=)[\"']?(github\.com/)?${home_repo}[\"']?([[:space:]]|$)" <<<"$cmd"; then
 		ask "gh write aimed at a repository other than ${home_repo}."
 	fi
+	# two forms the check above does not see: the attached `-Rowner/repo`, and a
+	# `gh issue|pr close` that names another repository through its URL (the
+	# managed policy allows `gh issue close *`, so this is its repo boundary)
+	if grep -Eq -- '(^|[^[:alnum:]_-])gh[[:space:]]+(pr|issue)[[:space:]]+(create|comment|edit|close|reopen|review|merge|delete|transfer|lock)' <<<"$cmd" &&
+		grep -Eq -- '(^|[[:space:]])-R[^[:space:]=]' <<<"$cmd"; then
+		ask "gh write with an attached -R<repo>; spell it --repo ${home_repo} or ask."
+	fi
+	local other_repo
+	if grep -Eq -- '(^|[^[:alnum:]_-])gh[[:space:]]+(pr|issue)[[:space:]]+close([[:space:]]|$)' <<<"$cmd"; then
+		other_repo=$(grep -Eo 'github\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+' <<<"$cmd" | grep -Fvx "github.com/${home_repo}" || true)
+		[ -z "$other_repo" ] || ask "gh close names a repository other than ${home_repo}."
+	fi
 
 	local seg branch
 	while IFS= read -r seg; do
@@ -378,6 +390,11 @@ if [ "${1:-}" = "--self-test" ]; then
 	expect ask Bash 'gh issue close 114 --repo someone/else'
 	expect pass Bash 'gh issue close 114 --repo cqjro/nixos --reason "not planned" --comment "x"'
 	expect pass Bash 'gh issue close 114 --reason "not planned" --comment "x"'
+	expect ask Bash 'gh issue close 114 -Rsomeone/else'
+	expect ask Bash 'gh issue close https://github.com/someone/else/issues/1'
+	expect ask Bash 'gh issue close 114 --comment "dup of https://github.com/NixOS/nixpkgs/issues/5"'
+	expect pass Bash 'gh issue close https://github.com/cqjro/nixos/issues/114'
+	expect pass Bash 'gh issue create --title x --body "see https://github.com/NixOS/nixpkgs/issues/5"'
 	expect pass Bash 'gh pr create --fill'
 	expect pass Bash 'sudo nixos-rebuild switch' # default mode: left to the ask rules
 	pmode=bypassPermissions
