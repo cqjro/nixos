@@ -161,8 +161,19 @@ check_bash() {
 	fi
 	local other_repo
 	if grep -Eq -- '(^|[^[:alnum:]_-])gh[[:space:]]+(pr|issue)[[:space:]]+close([[:space:]]|$)' <<<"$cmd"; then
-		other_repo=$(grep -Eo 'github\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+' <<<"$cmd" | grep -Fvx "github.com/${home_repo}" || true)
+		# host names are case-insensitive, so match them that way
+		other_repo=$(grep -Eoi 'github\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+' <<<"$cmd" | grep -Fvx "github.com/${home_repo}" || true)
 		[ -z "$other_repo" ] || ask "gh close names a repository other than ${home_repo}."
+	fi
+	if grep -Eq -- '(^|[^[:alnum:]_-])gh[[:space:]]+(pr|issue)[[:space:]]+(create|comment|edit|close|reopen|review|merge|delete|transfer|lock)' <<<"$cmd"; then
+		# gh reads the target repo/host from the environment too
+		if grep -Eq -- '(^|[^[:alnum:]_])GH_(REPO|HOST)=' <<<"$cmd"; then
+			ask "gh write with GH_REPO/GH_HOST set; the target may not be ${home_repo}."
+		fi
+		# every --repo/-R must be the home repo, not just one of them
+		other_repo=$(grep -Eo -- '(^|[[:space:]])(-R|--repo)([[:space:]]+|=)["'"'"']?[^[:space:]"'"'"']+' <<<"$cmd" |
+			sed -E 's/^[[:space:]]*(-R|--repo)([[:space:]]+|=)["'"'"']?//; s#^github\.com/##' | grep -Fvx "$home_repo" || true)
+		[ -z "$other_repo" ] || ask "gh write names a repository other than ${home_repo}."
 	fi
 
 	local seg branch
@@ -393,6 +404,10 @@ if [ "${1:-}" = "--self-test" ]; then
 	expect ask Bash 'gh issue close 114 -Rsomeone/else'
 	expect ask Bash 'gh issue close https://github.com/someone/else/issues/1'
 	expect ask Bash 'gh issue close 114 --comment "dup of https://github.com/NixOS/nixpkgs/issues/5"'
+	expect ask Bash 'GH_REPO=someone/else gh issue close 1'
+	expect ask Bash 'gh issue close https://GitHub.com/someone/else/issues/1'
+	expect ask Bash 'gh issue close 1 --repo cqjro/nixos --repo someone/else'
+	expect pass Bash 'gh issue close 1 --repo cqjro/nixos'
 	expect pass Bash 'gh issue close https://github.com/cqjro/nixos/issues/114'
 	expect pass Bash 'gh issue create --title x --body "see https://github.com/NixOS/nixpkgs/issues/5"'
 	expect pass Bash 'gh pr create --fill'

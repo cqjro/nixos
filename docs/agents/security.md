@@ -191,7 +191,9 @@ tripwire on the command text, not a boundary:
   - `--no-verify`;
   - `gh pr|issue` writes with `--repo` other than `cqjro/nixos`, an attached
     `-Rowner/repo`, and a `gh pr|issue close` that names another repository's
-    `github.com/owner/repo` (URL argument or in its text);
+    `github.com/owner/repo` (URL argument or in its text, any case), plus a
+    `GH_REPO=`/`GH_HOST=` on a gh write and any `--repo`/`-R` that is not
+    `cqjro/nixos` when several are given;
   - impure inline Nix expressions (`--impure` with `--expr`/`--file`).
 - **Full access (`permission_mode == bypassPermissions`):** every guard ask
   **and every managed `ask` rule** (passed to the guard as a JSON store file)
