@@ -31,6 +31,7 @@
 					qtwebengine
 					qtwebchannel
 					qtdeclarative
+					qtmultimedia # Qt 6.12 no longer provides Multimedia through qtbase; CMake requires it
 				];
 				meta.license = [ lib.licenses.gpl2Plus ];
 			};
