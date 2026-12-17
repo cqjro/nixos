@@ -114,8 +114,10 @@ repeated as proposals.
 - [ ] **Game window control** — figure out the optimal way of controlling
       games on different windows (focus, moving between monitors/workspaces)
       and revise the Hyprland keybinds to do so — **6/10**
-  - *Proposed approach:* games mostly land on `special:magic` already
-    (`hyprland.nix:286-296`). Investigate `windowrulev2` rules per-game
+  - *Done:* Steam games, with or without gamescope (`steam_app_<id>` and
+    `gamescope` classes), open on `special:games`; every workspace uses
+    `SUPER+<key>` / `SUPER+SHIFT+<key>` (`S` for games).
+  - *Proposed approach (rest):* Investigate `windowrulev2` rules per-game
     (Steam appid / class / title) for `workspace`/`monitor`/`fullscreen`/`pin`,
     then add a small "move active game" bind group. May need
     `focus-window.sh`/`pip-move.sh`-style helpers for cross-monitor moves.

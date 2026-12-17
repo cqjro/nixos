@@ -60,17 +60,18 @@ cursor from `stylix.cursor`.
 | `SUPER+H/L` focus left/right | `focus-column-left/right` |
 | `SUPER+J/K` focus down/up | `focus-window-or-workspace-down/up` |
 | `SUPER+1..0`, `SUPER+SHIFT+1..0` | `focus-workspace N`, `move-window-to-workspace N` |
-| `SUPER+S` / `SUPER+SHIFT+S` special workspace `magic` | named workspace `magic` (`focus-workspace "magic"`, `move-window-to-workspace "magic"`; a normal workspace, not an overlay) |
+| `SUPER+S` / `SUPER+SHIFT+S` special workspace `games` | named workspace `games` (`focus-workspace "games"`, `move-window-to-workspace "games"`; a normal workspace, not an overlay) |
 | `SUPER+scroll` workspace | `Mod+WheelScroll` `focus-workspace-up/down` |
-| `ALT+S`, `ALT+SHIFT+S` grimblast copysave | niri's own `screenshot-screen` / `screenshot` (copies and saves) |
+| `ALT+S`, `ALT+SHIFT+S` screenshot (full screen, region) | the same two binds, `noctalia msg screenshot-fullscreen` / `screenshot-region` |
+| `ALT+TAB` Noctalia window switcher | `Alt+Tab` `window-switcher hold` (same command) |
 | media keys (`playerctl`) | `noctalia msg media ...`; volume keys added (`noctalia msg volume-*`) |
 | brightness keys | per-host `niri.brightnessBinds` |
 | window rule: Picture-in-Picture floats | same, bottom-right |
-| window rule: `steam_app_*` to `magic` | same |
+| window rule: `steam_app_*` and `gamescope` windows to `games` | same |
 | autostart `start.sh`, Noctalia, `dbus-update-activation-environment` | `spawn-at-startup start.sh`; Noctalia from its systemd unit; `niri-session` imports the environment |
 | `follow_mouse = 1`, touchpad options, rounding 10, gaps, shadow, blur | `focus-follows-mouse`, `input.touchpad`, `geometry-corner-radius`, `gaps` + struts, `shadow`, `background-effect` (niri 26.04) |
 | env (`ELECTRON_OZONE_PLATFORM_HINT`, cursor size) | `environment {}` block |
-| `hyprland.start` focus special `magic` | none (niri starts on the first workspace) |
+| `hyprland.start` focus special `games` | none (niri starts on the first workspace) |
 
 **No niri equivalent (left out):**
 
@@ -88,6 +89,7 @@ cursor from `stylix.cursor`.
 niri-only extras are on keys the xremap chains do not use (`Mod+Return`,
 `Mod+Space`, `Alt+Tab`, `Mod+Tab` overview, `Mod+Ctrl+H/J/K/L`, `Mod+,/.`,
 `Mod+-/=`, `Mod+Shift+F/C/R/E`, `Mod+Shift+/` hotkey overlay). xremap uses `Super` +
-`T/O/M/V/B/R/L/A/D/C/S/K` as chain prefixes in both sessions, so the mapped
-binds on those letters (`Mod+V`, `Mod+S`, `Mod+L`) may be intercepted by xremap
-exactly as the Hyprland ones are; untested on either.
+`T/O/P/G/B/R/X/A/D/C` and `/` as chain prefixes in both sessions. No window-manager
+bind uses those chords: the mapped binds on `Q/V/F/H/J/K/L/S` and the workspace
+digits (and `Alt+S`, `Alt+Shift+S`, `Alt+Tab`) are left to the window manager, and
+the chains that used to sit on `M/V/L/K/S` were moved off them. Untested on either.

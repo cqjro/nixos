@@ -65,8 +65,8 @@
 							};
 						};
 
-# Media Controls - Super+M
-						super-m = {
+# Media Controls - Super+P (player)
+						super-p = {
 							remap = {
 								j.launch = ["noctalia" "msg" "media" "previous"]; # Previous track
 								k.launch = ["noctalia" "msg" "media" "next"]; # Next track
@@ -75,8 +75,8 @@
 							};
 						};
 
-# Volume Controls - Super+V (Verified: volume-up/down/mute/osd)
-						super-v = {
+# Volume Controls - Super+G (gain) (Verified: volume-up/down/mute/osd)
+						super-g = {
 							remap = {
 								j.launch = ["noctalia" "msg" "volume-down"]; # Decrease volume
 								k.launch = ["noctalia" "msg" "volume-up"]; # Increase volume
@@ -110,8 +110,8 @@
 							};
 						};
 
-# Lock/Session Controls - Super+L (Verified: session <action>, dpms)
-						super-l = {
+# Lock/Session Controls - Super+X (exit) (Verified: session <action>, dpms)
+						super-x = {
 							remap = {
 								l.launch = ["noctalia" "msg" "session" "lock"]; # Lock session
 								s.launch = ["noctalia" "msg" "session" "suspend"]; # Suspend system
@@ -154,17 +154,12 @@
 							};
 						};
 
-# Screenshots - Super+S (with shift)
-						super-s = {
-							remap = {
-								f.launch = ["noctalia" "msg" "screenshot-fullscreen"]; # Screenshot full screen
-								r.launch = ["noctalia" "msg" "screenshot-region"]; # Screenshot selected region
-								w.launch = ["noctalia" "msg" "window-switcher"]; # Open window switcher
-							};
-						};
+# Super+S is left to the window manager (the games workspace). Screenshots and
+# the window switcher are bound there on Alt+S, Alt+Shift+S and Alt+Tab
+# (hyprland.nix, niri.nix).
 
-# Keybind Cheatsheets - Super+K
-						super-k.remap.x.launch = ["bash" "${../../scripts/keybind-cheatsheet.sh}" "${./xremap.nix}" "${../../scripts/parse_xremap.py}"]; # Show keybind cheatsheet
+# Keybind Cheatsheet - Super+/ (the window manager keeps Super+M/V/L/K)
+						super-slash.launch = ["bash" "${../../scripts/keybind-cheatsheet.sh}" "${./xremap.nix}" "${../../scripts/parse_xremap.py}"]; # Show keybind cheatsheet
 					};
 				}
 				];

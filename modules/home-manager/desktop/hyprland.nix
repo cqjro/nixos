@@ -53,6 +53,33 @@
 
       mainMod = "SUPER";
 
+      # Every workspace follows one scheme, generated from the lists below:
+      #   SUPER+<key>        go to the workspace (a special one toggles)
+      #   SUPER+SHIFT+<key>  move the active window to it
+      # Keep <key> off the letters xremap uses as chain prefixes
+      # (modules/home-manager/keyboard/xremap.nix): xremap swallows that chord
+      # before Hyprland sees it. S is deliberately not one.
+      numberedWorkspaces = map (i: {
+        key = if i == 10 then "0" else toString i;
+        target = i;
+      }) (lib.range 1 10);
+
+      # Games live on the special workspace "games" (niri: a named workspace).
+      gamesWorkspace = "special:games";
+      specialWorkspaces = [
+        { key = "S"; name = "games"; }
+      ];
+
+      workspaceBinds =
+        (lib.concatMap (w: [
+          (bind "${mainMod} + ${w.key}" (dsp.focus { workspace = w.target; }) { })
+          (bind "${mainMod} + SHIFT + ${w.key}" (dsp.window.move { workspace = w.target; }) { })
+        ]) numberedWorkspaces)
+        ++ (lib.concatMap (w: [
+          (bind "${mainMod} + ${w.key}" (dsp.workspace.toggle_special w.name) { })
+          (bind "${mainMod} + SHIFT + ${w.key}" (dsp.window.move { workspace = "special:${w.name}"; }) { })
+        ]) specialWorkspaces);
+
       activeBorderCol = "rgba(${toString config.lib.stylix.colors.base05}FF)";
       inactiveBorderCol = "rgba(595959aa)";
 
@@ -226,8 +253,11 @@
             (bind "${mainMod} + M" dsp.window.kill { })
             (bind "${mainMod} + V" (dsp.window.float { action = "toggle"; }) { })
             # (bind "${mainMod} + SHIFT + L" (dsp.exec_cmd "hyprlock") { })
-            (bind "ALT + S" (dsp.exec_cmd "grimblast copysave screen") { locked = true; })
-            (bind "ALT + SHIFT + S" (dsp.exec_cmd "grimblast copysave area") { locked = true; })
+            # Screenshots go through Noctalia (also bound in niri.nix)
+            (bind "ALT + S" (dsp.exec_cmd "noctalia msg screenshot-fullscreen") { locked = true; })
+            (bind "ALT + SHIFT + S" (dsp.exec_cmd "noctalia msg screenshot-region") { locked = true; })
+            # Window switcher, the same command niri binds (formerly xremap Super+S, W)
+            (bind "ALT + Tab" (dsp.exec_cmd "noctalia msg window-switcher hold") { })
             # T3 Code "Capture window" shortcut (same line the app's setup would append);
             # appId is the non-development desktop entry, com.t3tools.T3Code
             (bind "CTRL + SHIFT + 2" (dsp.global "com.t3tools.T3Code:capture-window") { })
@@ -235,28 +265,7 @@
             (bind "${mainMod} + J" (dsp.focus { direction = "down"; }) { })
             (bind "${mainMod} + K" (dsp.focus { direction = "up"; }) { })
             (bind "${mainMod} + L" (dsp.focus { direction = "right"; }) { })
-            (bind "${mainMod} + 1" (dsp.focus { workspace = 1; }) { })
-            (bind "${mainMod} + 2" (dsp.focus { workspace = 2; }) { })
-            (bind "${mainMod} + 3" (dsp.focus { workspace = 3; }) { })
-            (bind "${mainMod} + 4" (dsp.focus { workspace = 4; }) { })
-            (bind "${mainMod} + 5" (dsp.focus { workspace = 5; }) { })
-            (bind "${mainMod} + 6" (dsp.focus { workspace = 6; }) { })
-            (bind "${mainMod} + 7" (dsp.focus { workspace = 7; }) { })
-            (bind "${mainMod} + 8" (dsp.focus { workspace = 8; }) { })
-            (bind "${mainMod} + 9" (dsp.focus { workspace = 9; }) { })
-            (bind "${mainMod} + 0" (dsp.focus { workspace = 10; }) { })
-            (bind "${mainMod} + SHIFT + 1" (dsp.window.move { workspace = 1; }) { })
-            (bind "${mainMod} + SHIFT + 2" (dsp.window.move { workspace = 2; }) { })
-            (bind "${mainMod} + SHIFT + 3" (dsp.window.move { workspace = 3; }) { })
-            (bind "${mainMod} + SHIFT + 4" (dsp.window.move { workspace = 4; }) { })
-            (bind "${mainMod} + SHIFT + 5" (dsp.window.move { workspace = 5; }) { })
-            (bind "${mainMod} + SHIFT + 6" (dsp.window.move { workspace = 6; }) { })
-            (bind "${mainMod} + SHIFT + 7" (dsp.window.move { workspace = 7; }) { })
-            (bind "${mainMod} + SHIFT + 8" (dsp.window.move { workspace = 8; }) { })
-            (bind "${mainMod} + SHIFT + 9" (dsp.window.move { workspace = 9; }) { })
-            (bind "${mainMod} + SHIFT + 0" (dsp.window.move { workspace = 10; }) { })
-            (bind "${mainMod} + S" (dsp.workspace.toggle_special "magic") { })
-            (bind "${mainMod} + SHIFT + S" (dsp.window.move { workspace = "special:magic"; }) { })
+            workspaceBinds
             (bind "${mainMod} + mouse_down" (dsp.focus { workspace = "e+1"; }) { })
             (bind "${mainMod} + mouse_up" (dsp.focus { workspace = "e-1"; }) { })
             (bind "${mainMod} + F" (dsp.window.fullscreen { action = "toggle"; }) { })
@@ -281,16 +290,20 @@
             (mkLuaInline ''
               function()
                 hl.exec_cmd("bash ${../../../start.sh}")
-                hl.dispatch(hl.dsp.focus({ workspace = "special:magic" }))
+                hl.dispatch(hl.dsp.focus({ workspace = "${gamesWorkspace}" }))
                 hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
               end
             '')
           ];
 
           window_rule = [
+            # Games opened through Steam. Proton and most native games get the
+            # class steam_app_<appid>; with gamescope (launch option
+            # `gamescope -- %command%`) Hyprland only sees gamescope's own
+            # window, whose class is "gamescope".
             {
-              match.class = "^steam_app_\\d+$";
-              workspace = "special:magic";
+              match.class = "^(steam_app_\\d+|gamescope)$";
+              workspace = gamesWorkspace;
             }
             {
               match.title = "^Picture-In-Picture$";
@@ -306,6 +319,24 @@
           hl.env("HYPRCURSOR_THEME", "rose-pine-hyprcursor")
           hl.env("ELECTRON_OZONE_PLATFORM_HINT", "wayland")
           hl.env("OZONE_PLATFORM_HINT", "wayland")
+
+          -- Native Linux games have no class to match (it is whatever the game
+          -- sets), so ask the process instead: Steam puts SteamGameId in the
+          -- environment of every game it starts. The window_rule above already
+          -- handles steam_app_<id> and gamescope.
+          hl.on("window.open", function(window)
+            local class = window.class or ""
+            local pid = window.pid
+            if class == "steam" or class == "gamescope" or class:match("^steam_app_%d+$") then return end
+            if not pid or pid <= 0 then return end
+            local f = io.open("/proc/" .. pid .. "/environ", "rb")
+            if not f then return end
+            local env = f:read("*a") or ""
+            f:close()
+            if ("\0" .. env):find("\0SteamGameId=", 1, true) then
+              hl.dispatch(hl.dsp.window.move({ workspace = "${gamesWorkspace}", window = window }))
+            end
+          end)
 
           ${animationsLua}
         '';

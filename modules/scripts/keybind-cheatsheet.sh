@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # keybind-cheatsheet.sh
 #
-# Omarchy-style "Super+K" live keybind popup. Regenerates on every call,
+# Omarchy-style "Super+/" live keybind popup. Regenerates on every call,
 # straight from your actual live config (no separate doc to keep in sync).
 # Selecting an entry now EXECUTES it (Hyprland dispatch or xremap command),
 # same as pressing the real chord would.
@@ -11,7 +11,7 @@
 #   2. xremap binds            -> read via parse_xremap.py
 #
 # Usage: bind this to a key in hyprland.conf, e.g.:
-#   bindd = SUPER, K, Show keybind cheat sheet, exec, ~/.nixos/modules/scripts/keybind-cheatsheet.sh
+#   bindd = SUPER, slash, Show keybind cheat sheet, exec, ~/.nixos/modules/scripts/keybind-cheatsheet.sh
 #
 # Requires: jq, and one of wofi / fuzzel / walker (edit LAUNCHER below).
 
