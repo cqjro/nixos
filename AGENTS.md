@@ -298,8 +298,9 @@ pairing and T3 on MENTICIDE: [`docs/agents/t3-claude.md`](docs/agents/t3-claude.
   pointed at a runtime path, with the human creating the file
   ([`docs/agents/secrets.md`](docs/agents/secrets.md)).
 - Allowed without a prompt: `git add`/`commit` on a branch, `gh pr create`,
-  `gh issue create`, `./rebuild.sh check|eval|build|generations`, `nix
-  eval|build`. Human-approved: `switch`, `test`, `dry`, `revert`, `push`,
+  `gh issue create|close` (close only when the human or the task asks),
+  `./rebuild.sh check|eval|build|generations`,
+  `nix eval|build`. Human-approved: `switch`, `test`, `dry`, `revert`, `push`,
   `git push`, commits on `master`, `gh pr merge|comment|update-branch`, `gh api`
   and `sudo`. No passwordless sudo for `nixos-rebuild`; never run
   `tailscale serve`/`set` (the guard blocks it). Activation (`switch`, `test`,
