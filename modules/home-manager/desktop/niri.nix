@@ -144,7 +144,6 @@
 
 			// noctalia starts from its systemd user unit (graphical-session.target),
 			// so there is no spawn-at-startup for it here.
-			spawn-at-startup "bash" "${../../../start.sh}"
 
 			// Allows notification actions and window activation from Noctalia
 			// (and Hyprland's focus_on_activate behaviour).

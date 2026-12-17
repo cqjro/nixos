@@ -98,7 +98,7 @@ Exposure paths, in order of concern:
 2. **Binary caches**: none configured except the read-only Millennium cachix in
    `modules/system/games.nix`; nothing pushes. Keep it that way: never
    `nix copy` or `cachix push` firmware to a public cache.
-3. **Every clone**: THEOCIDE, MENTICIDE (`config-sync`, and `./rebuild.sh switch` fast-forwards `master`), REGICIDE, T3
+3. **Every clone**: THEOCIDE, MENTICIDE (`./rebuild.sh switch` fast-forwards `master`), REGICIDE, T3
    worktrees under `~/.t3/worktrees/.nixos/*`, and T3's hidden
    `refs/t3/orchestration-v2/checkpoints/*` refs (117 locally; all reach the
    firmware commits).

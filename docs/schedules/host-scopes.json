@@ -16,7 +16,6 @@
 		{ "glob": "modules/**", "hosts": "*" },
 		{ "glob": "flake.nix", "hosts": "*" },
 		{ "glob": "flake.lock", "hosts": "*" },
-		{ "glob": "rebuild.sh", "hosts": "*" },
-		{ "glob": "start.sh", "hosts": "*" }
+		{ "glob": "rebuild.sh", "hosts": "*" }
 	]
 }

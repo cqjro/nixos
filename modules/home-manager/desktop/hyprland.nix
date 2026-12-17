@@ -280,7 +280,6 @@
             "hyprland.start"
             (mkLuaInline ''
               function()
-                hl.exec_cmd("bash ${../../../start.sh}")
                 hl.dispatch(hl.dsp.focus({ workspace = "special:magic" }))
                 hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
               end

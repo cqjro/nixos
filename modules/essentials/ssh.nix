@@ -12,7 +12,8 @@
 
 		# openssh-askpass exposes its gtk-ssh-askpass dialog under libexec/,
 		# which the system profile doesn't merge by default — link it so
-		# start.sh can find it at /run/current-system/sw/libexec/gtk-ssh-askpass.
+		# rebuild.sh (as_root) can find it at
+		# /run/current-system/sw/libexec/gtk-ssh-askpass.
 		environment.pathsToLink = lib.mkAfter [ "/libexec" ];
 	};
 }
