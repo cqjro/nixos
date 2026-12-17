@@ -50,7 +50,7 @@ def parse(path: str):
     for raw in lines:
         line = raw
 
-        # capture section comment headers, e.g. "# Media Controls - Super+M"
+        # capture section comment headers, e.g. "# Media Controls - Super+P"
         stripped = line.strip()
         if stripped.startswith('#'):
             comment = stripped.lstrip('#').strip()

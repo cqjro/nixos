@@ -191,8 +191,11 @@ matches the rest of the config out of the box.
 - **Walker** — GTK launcher (Rofi-style) with a fully stylix-themed stylesheet.
 - **xremap** — Caps↔Esc/Super remap plus an extensive layered keymap:
   `Super+O` focuses-or-launches your apps (T3 Code, nvim, browser, mail,
-  discord…), `Super+M/B/V/R/L/A/S/D/C/K` drive media, volume, brightness,
-  sessions, panels and screenshots through `noctalia`.
+  discord…), `Super+P/B/G/R/X/A/D/C` drive media, volume, brightness,
+  sessions and panels through `noctalia`, and `Super+/` opens the keybind
+  cheatsheet. Screenshots are `Alt+S` / `Alt+Shift+S` (full screen / region) and
+  `Alt+Tab` is the window switcher, bound in the window manager. `Super+S` toggles
+  the special `games` workspace, where Steam games are sent.
 - **Zen Browser** (twilight) — managed profiles with pinned tabs *per workspace*
   (`Entertainment`, `Nix`, `Browsing`), container isolation, ublock-origin /
   Proton Pass / Dark Reader / Stylus, and the webstyling stack above.
@@ -471,7 +474,7 @@ become GitHub issues and `auto/<slug>` worker branches with PRs; nothing pulls o
   | `generations [--target USER@IP]` | each generation with the commit/PR it was built from | none |
 - `modules/scripts/focus-window.sh` — focus an app by class/title or launch it.
 - `modules/scripts/keybind-cheatsheet.sh` — render the xremap keymap as a
-  cheatsheet (`Super+K X`).
+  cheatsheet (`Super+/`).
 - `modules/scripts/pip-move.sh` — move the floating picture-in-picture window
   around (`Super+Alt+HJKL`).
 - `modules/scripts/parse_xremap.py` — parse the xremap config for reading/grepping.

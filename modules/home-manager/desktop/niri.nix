@@ -149,8 +149,8 @@
 			// (and Hyprland's focus_on_activate behaviour).
 			debug { honor-xdg-activation-with-invalid-serial; }
 
-			// Hyprland's special workspace "magic": a plain named workspace here.
-			workspace "magic"
+			// Hyprland's special workspace "games": a plain named workspace here.
+			workspace "games"
 
 			window-rule {
 				geometry-corner-radius ${num cfg.cornerRadius}
@@ -169,10 +169,11 @@
 				open-floating true
 				default-floating-position x=20 y=20 relative-to="bottom-right"
 			}
-			// Hyprland rule: steam_app_<id> windows go to the magic workspace.
+			// Hyprland rule: Steam games (steam_app_<id>, or gamescope's own window)
+			// go to the games workspace.
 			window-rule {
-				match app-id=r#"^steam_app_\d+$"#
-				open-on-workspace "magic"
+				match app-id=r#"^(steam_app_\d+|gamescope)$"#
+				open-on-workspace "games"
 			}
 			${lib.optionalString cfg.blur ''
 			window-rule {
@@ -193,8 +194,8 @@
 				Mod+Q { close-window; }
 				Mod+V { toggle-window-floating; }
 				Mod+F { fullscreen-window; }
-				Alt+S { screenshot-screen; }
-				Alt+Shift+S { screenshot; }
+				Alt+S { spawn-sh "noctalia msg screenshot-fullscreen"; }
+				Alt+Shift+S { spawn-sh "noctalia msg screenshot-region"; }
 
 				Mod+H { focus-column-left; }
 				Mod+L { focus-column-right; }
@@ -202,8 +203,8 @@
 				Mod+K { focus-window-or-workspace-up; }
 
 				${workspaceBinds}
-				Mod+S { focus-workspace "magic"; }
-				Mod+Shift+S { move-window-to-workspace "magic"; }
+				Mod+S { focus-workspace "games"; }
+				Mod+Shift+S { move-window-to-workspace "games"; }
 				Mod+WheelScrollDown cooldown-ms=150 { focus-workspace-down; }
 				Mod+WheelScrollUp cooldown-ms=150 { focus-workspace-up; }
 
