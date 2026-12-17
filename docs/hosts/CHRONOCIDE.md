@@ -25,7 +25,7 @@ use. Nothing here has run on the real hardware yet.
 | `networking` | NetworkManager; Noctalia's network widget needs it | pulls the openconnect/openvpn plugins and `wifitui` (small) |
 | `bluetooth` | Noctalia's Bluetooth widget needs bluez | `powerOnBoot` is on; costs a little battery |
 | `power-profiles` | power-profiles-daemon for Noctalia's profile widget | TLP is deliberately not used (it conflicts) |
-| `ssh` | ssh-agent and the GUI askpass that `start.sh` uses | small |
+| `ssh` | ssh-agent and the GUI askpass that `rebuild.sh` uses for sudo | small |
 | `stylix` | the base16 palette for every themed app | |
 | `rss-sources` | the feed list `nom` reads | data only |
 | `keyring` | Secret Service for Electron safeStorage (T3 Code, Proton) and `gh`; unlocked at the greeter login | |
@@ -64,7 +64,7 @@ Approximate idle RAM in parentheses; "closure" means disk only.
 | `spicetify` | Stylix-themed, patched Spotify (`manifest.enableSpicetify`, default true; `manifest` added to the host's NixOS modules because the fragment reads `osConfig.manifest`) | added on request | **~400-700 MB** (Electron/CEF); `ncspot` is the light alternative |
 | `nixdatifier` | generations, package diffs and flake-update tray app plus the `nixdatifier` CLI/TUI | added on request; its `fontScale = 1.3` is tuned for THEOCIDE's 4K output, so lower it in Configure → Design on this 1366x768 panel | ~100-200 MB for the tray app; the CLI is small |
 | `vlc`, `obs-studio`, `firefox`, `brave`, `onlyoffice-desktopeditors` | installed from `home.nix`, picked one by one from `apps-packages` | added on request | vlc ~100 MB, **firefox/brave ~500 MB-1 GB each**, **onlyoffice ~500 MB-1 GB**, **obs ~300 MB idle and heavy while recording** (the HD 6000 has no good hardware encoder path here) |
-| `wl-clipboard`, `libnotify`, `brightnessctl` | CLI helpers (`notify-send` for `start.sh`, backlight keys) | | none |
+| `wl-clipboard`, `libnotify`, `brightnessctl` | CLI helpers (`notify-send` for `rebuild.sh`, backlight keys) | | none |
 
 Only **one** heavy app should be open at a time on this machine: the Electron
 apps (Vesktop, Obsidian, Proton, Spotify, OnlyOffice, T3 Code) and the browsers

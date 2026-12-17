@@ -48,7 +48,6 @@ Read the others **when the task calls for them**:
 ./rebuild.sh push                 # push the current branch (never forced; master only from a terminal)
 ./rebuild.sh generations          # generations with the commit/PR each was built from
 ./rebuild.sh                      # interactive: host -> diff -> build -> commit -> switch (master) / test (branch) -> push
-config-sync                       # zsh alias -> modules/scripts/config-sync.sh (manual stash/pull/pop of ~/.nixos; rarely needed)
 nix develop .#youtube-sync        # devshell for the youtube-sync helper
 ```
 
@@ -74,7 +73,6 @@ nix develop .#youtube-sync        # devshell for the youtube-sync helper
 ```
 flake.nix          # inputs + flake-parts/import-tree scaffolding (the "dendritic" core)
 rebuild.sh         # staged rebuild: check/eval/build/test/dry/switch/push/generations + interactive flow
-start.sh           # login script: ssh-agent only (no auto-pull; switch fast-forwards master)
 CLAUDE.md          # Claude Code entry point: @AGENTS.md + Claude-only notes
 .claude/           # agents/ (reviewer subagents), skills/ (start-todo, ship-pr, merge-pr)
 .github/           # pull_request_template.md
@@ -298,8 +296,9 @@ pairing and T3 on MENTICIDE: [`docs/agents/t3-claude.md`](docs/agents/t3-claude.
   pointed at a runtime path, with the human creating the file
   ([`docs/agents/secrets.md`](docs/agents/secrets.md)).
 - Allowed without a prompt: `git add`/`commit` on a branch, `gh pr create`,
-  `gh issue create`, `./rebuild.sh check|eval|build|generations`, `nix
-  eval|build`. Human-approved: `switch`, `test`, `dry`, `revert`, `push`,
+  `gh issue create|close` (close only when the human or the task asks),
+  `./rebuild.sh check|eval|build|generations`,
+  `nix eval|build`. Human-approved: `switch`, `test`, `dry`, `revert`, `push`,
   `git push`, commits on `master`, `gh pr merge|comment|update-branch`, `gh api`
   and `sudo`. No passwordless sudo for `nixos-rebuild`; never run
   `tailscale serve`/`set` (the guard blocks it). Activation (`switch`, `test`,

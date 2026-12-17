@@ -162,7 +162,7 @@ and a one-line pointer in the AGENTS.md index.
   `users.users.cairo` in `hosts/MENTICIDE/machine.nix`, so anything the shared
   users module sets (currently `shell = pkgs.zsh`) must be duplicated there.
   Without `shell = pkgs.zsh`, SSH sessions land in bash and none of the
-  home-manager zsh config (aliases `rebuild`/`config-sync`/`cd = "z"`, zoxide
+  home-manager zsh config (aliases `rebuild`/`cd = "z"`, zoxide
   integration) loads. **Do not "fix" this by importing the shared module on
   MENTICIDE**: it sets `extraGroups = [ … "seat" … "plugdev" ]` and those groups
   are not created by any module MENTICIDE imports (they exist on the desktop

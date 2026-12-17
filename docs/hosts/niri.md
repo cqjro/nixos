@@ -16,7 +16,7 @@ Pieces (all in `modules/home-manager/desktop/niri.nix`):
 ## Trying it on THEOCIDE / REGICIDE
 
 At the noctalia greeter, pick the **niri** session instead of Hyprland and log
-in. Noctalia (systemd user unit), xremap and `start.sh` start in either session.
+in. Noctalia (systemd user unit), and xremap start in either session.
 The greeter default stays `--session hyprland`
 (`modules/essentials/noctalia-greeter.nix`, a `mkDefault`).
 
@@ -68,7 +68,7 @@ cursor from `stylix.cursor`.
 | brightness keys | per-host `niri.brightnessBinds` |
 | window rule: Picture-in-Picture floats | same, bottom-right |
 | window rule: `steam_app_*` and `gamescope` windows to `games` | same |
-| autostart `start.sh`, Noctalia, `dbus-update-activation-environment` | `spawn-at-startup start.sh`; Noctalia from its systemd unit; `niri-session` imports the environment |
+| autostart Noctalia, `dbus-update-activation-environment` | Noctalia from its systemd unit; `niri-session` imports the environment |
 | `follow_mouse = 1`, touchpad options, rounding 10, gaps, shadow, blur | `focus-follows-mouse`, `input.touchpad`, `geometry-corner-radius`, `gaps` + struts, `shadow`, `background-effect` (niri 26.04) |
 | env (`ELECTRON_OZONE_PLATFORM_HINT`, cursor size) | `environment {}` block |
 | `hyprland.start` focus special `games` | none (niri starts on the first workspace) |

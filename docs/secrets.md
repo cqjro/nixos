@@ -500,6 +500,6 @@ pre-commit/pre-push hook is the matching layer for files (handoff H4).
 - sops-nix itself: it was only evaluated, never activated on MENTICIDE (archived).
 - Whether the tunnel UUIDs are real, and whether the Linkwarden literals
   were ever live.
-- That the SSH key is passphrase-protected (inferred from `start.sh`).
+- That the SSH key is passphrase-protected (was inferred from the removed `start.sh`).
 - Anthropic-side retention of transcripts (stated by the hooks docs for the
   local transcript only).

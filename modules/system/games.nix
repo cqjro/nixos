@@ -11,6 +11,9 @@
 		nix.settings = lib.mkIf config.manifest.enableMillennium {
 			trusted-public-keys = [
 				"nixos-millennium.cachix.org-1:AaMK3uqfgzCUpjs7+gdHTwwaqkT/vvLMCnUKSY37QAQ="
+				# the millennium cache re-serves sources copied from nix-community's
+				# cache, still signed with this key (else: "ignoring substitute" warnings)
+				"nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
 			];
 			substituters = [
 				"https://nixos-millennium.cachix.org"
