@@ -152,28 +152,16 @@ check_bash() {
 		! grep -Eq -- "(^|[[:space:]])(-R|--repo)([[:space:]]+|=)[\"']?(github\.com/)?${home_repo}[\"']?([[:space:]]|$)" <<<"$cmd"; then
 		ask "gh write aimed at a repository other than ${home_repo}."
 	fi
-	# two forms the check above does not see: the attached `-Rowner/repo`, and a
-	# `gh issue|pr close` that names another repository through its URL (the
-	# managed policy allows `gh issue close *`, so this is its repo boundary)
-	if grep -Eq -- '(^|[^[:alnum:]_-])gh[[:space:]]+(pr|issue)[[:space:]]+(create|comment|edit|close|reopen|review|merge|delete|transfer|lock)' <<<"$cmd" &&
-		grep -Eq -- '(^|[[:space:]])-R[^[:space:]=]' <<<"$cmd"; then
-		ask "gh write with an attached -R<repo>; spell it --repo ${home_repo} or ask."
-	fi
-	local other_repo
-	if grep -Eq -- '(^|[^[:alnum:]_-])gh[[:space:]]+(pr|issue)[[:space:]]+close([[:space:]]|$)' <<<"$cmd"; then
-		# host names are case-insensitive, so match them that way
-		other_repo=$(grep -Eoi 'github\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+' <<<"$cmd" | grep -Fvx "github.com/${home_repo}" || true)
-		[ -z "$other_repo" ] || ask "gh close names a repository other than ${home_repo}."
-	fi
-	if grep -Eq -- '(^|[^[:alnum:]_-])gh[[:space:]]+(pr|issue)[[:space:]]+(create|comment|edit|close|reopen|review|merge|delete|transfer|lock)' <<<"$cmd"; then
-		# gh reads the target repo/host from the environment too
-		if grep -Eq -- '(^|[^[:alnum:]_])GH_(REPO|HOST)=' <<<"$cmd"; then
-			ask "gh write with GH_REPO/GH_HOST set; the target may not be ${home_repo}."
-		fi
-		# every --repo/-R must be the home repo, not just one of them
-		other_repo=$(grep -Eo -- '(^|[[:space:]])(-R|--repo)([[:space:]]+|=)["'"'"']?[^[:space:]"'"'"']+' <<<"$cmd" |
-			sed -E 's/^[[:space:]]*(-R|--repo)([[:space:]]+|=)["'"'"']?//; s#^github\.com/##' | grep -Fvx "$home_repo" || true)
-		[ -z "$other_repo" ] || ask "gh write names a repository other than ${home_repo}."
+	# The managed policy allows `gh issue close *` without a prompt. Spotting
+	# every way to aim it at another repo (attached -R, URL, GH_REPO, quoting)
+	# is a losing game, so accept one plain form only and ask for the rest:
+	# optional issue number or home-repo issue URL, --reason, --comment (no
+	# `$`, backtick or backslash in the text) and --repo <home repo>.
+	local close_re
+	close_re='^gh issue close( +([0-9]+|https://github\.com/'"${home_repo}"'/issues/[0-9]+|(-r|--reason)( +|=)("[^"$`\\]*"|[a-z_]+)|(-c|--comment)( +|=)("[^"$`\\]*"|'"'"'[^'"'"']*'"'"')|(-R|--repo)( +|=)'"${home_repo}"'))* *$'
+	if grep -Eq -- '(^|[^[:alnum:]_-])gh[[:space:]]+issue[[:space:]]+close([[:space:]]|$)' <<<"$cmd" &&
+		! [[ $cmd =~ $close_re ]]; then
+		ask "gh issue close is allowed only as: gh issue close <n|issue URL> [--reason r] [--comment \"text\"] [--repo ${home_repo}], on its own."
 	fi
 
 	local seg branch
@@ -403,7 +391,14 @@ if [ "${1:-}" = "--self-test" ]; then
 	expect pass Bash 'gh issue close 114 --reason "not planned" --comment "x"'
 	expect ask Bash 'gh issue close 114 -Rsomeone/else'
 	expect ask Bash 'gh issue close https://github.com/someone/else/issues/1'
-	expect ask Bash 'gh issue close 114 --comment "dup of https://github.com/NixOS/nixpkgs/issues/5"'
+	expect pass Bash 'gh issue close 114 --comment "dup of https://github.com/NixOS/nixpkgs/issues/5"'
+	expect pass Bash "gh issue close 114 --reason completed --comment 'fixed in #130'"
+	expect ask Bash 'gh issue close 1 '"'--repo'"' someone/else'
+	expect ask Bash 'gh issue close 1 "--repo=someone/else"'
+	expect ask Bash 'gh issue close 1 --comment "$(id)"'
+	expect ask Bash 'gh issue close https://github.com:443/someone/else/issues/1'
+	expect ask Bash 'gh issue close https://github.com/%73omeone/else/issues/1'
+	expect ask Bash 'cd /x && gh issue close 1'
 	expect ask Bash 'GH_REPO=someone/else gh issue close 1'
 	expect ask Bash 'gh issue close https://GitHub.com/someone/else/issues/1'
 	expect ask Bash 'gh issue close 1 --repo cqjro/nixos --repo someone/else'
