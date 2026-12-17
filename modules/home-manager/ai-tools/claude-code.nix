@@ -187,6 +187,10 @@
 					"Bash(gh issue view *)"
 					"Bash(gh issue list *)"
 					"Bash(gh issue create *)"
+					# closing an issue is reversible (reopen) and is the end of work the
+					# human or the task asked for. Exactly this subcommand: never widen
+					# to `gh issue *` (delete, transfer, lock, edit are different)
+					"Bash(gh issue close *)"
 					"Bash(gh pr view *)"
 					"Bash(gh pr list *)"
 					"Bash(gh pr diff *)"

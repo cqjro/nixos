@@ -224,7 +224,10 @@ Allow, ask and deny summary (full lists are in the Nix file):
     `generations`), `nixos-rebuild build`, `nix eval/build/flake check` and
     the read-only nix commands;
   - `git add/commit/fetch/ls-remote` (commits on master prompt via the guard);
-  - `gh pr/issue create` and the gh read commands;
+  - `gh pr/issue create`, `gh issue close` (reversible; the rule is exactly
+    `Bash(gh issue close *)`, so `gh issue delete|transfer|lock|edit|reopen`
+    and `gh pr close` still prompt; the guard still asks when `--repo` names
+    another repository) and the gh read commands;
   - the main checkout's `docs/schedules/bin/schedule-precheck` (absolute path, excluded from the sandbox) and, on MENTICIDE, `/run/current-system/sw/bin/schedule-precheck`;
   - `/run/current-system/sw/bin/theme-shots` (absolute path, excluded from the sandbox; THEOCIDE);
   - read-only `systemctl`/`journalctl`/network/GPU diagnostics;
@@ -332,7 +335,7 @@ Recommendation per task type:
 | --- | --- | --- |
 | TODO item in its own worktree (`todo/<slug>`): edit, build, commit, open PR | **Auto** (default since 2026-11-05; Accept edits if you want to see the push card) | Edits and builds need no prompts and the classifier answers the push. In Auto a person is no longer the gate on a push or merge: the classifier is, and it is a model judgment. The hard protection for `master` is GitHub branch protection (require a PR, no force pushes), to be set after the repo is public |
 | Policy, secrets, host networking/SSH/boot, or first run after a policy change | **Supervised** | See every edit before it lands |
-| Scheduled or triage threads (read, file issues) and the workers they launch | **Auto** (never Full access: a worker launched from a Full access dispatcher inherits it and its push is refused, so the launch sets `runtimeMode: "auto"`) | Reads, gh issue/PR creation and builds are allow-listed; the classifier answers the push. Merges stay a deliberate human instruction |
+| Scheduled or triage threads (read, file issues) and the workers they launch | **Auto** (never Full access: a worker launched from a Full access dispatcher inherits it and its push is refused, so the launch sets `runtimeMode: "auto"`) | Reads, gh issue/PR creation, `gh issue close` and builds are allow-listed; the classifier answers the push. Merges stay a deliberate human instruction. Closing an issue is allow-listed because without a rule the Auto classifier answered it inconsistently (`gh issue close 123` ran, `gh issue close 114 --reason "not planned" --comment …` was refused as "Destructive or Unwanted Actions", 2026-12-17); whether a worker may close one is a brief rule, see [worker-briefs.md](../schedules/worker-briefs.md) |
 | Troubleshooting on MENTICIDE (status, logs) | **Accept edits** | `systemctl`/`journalctl` are allow-listed; restarts prompt |
 | A `switch`/`test`/`dry` that a thread needs to continue | A **Supervised child thread** for that one step (`t3_thread_launch`, `runtimeMode: "approval-required"`), or the human in a terminal | The guard refuses activation in Auto and Full access. The child's card is the human's approval; on THEOCIDE the sudo password then goes through the desktop askpass, so it only completes at the machine. From a phone, the human runs the switch in the T3 terminal or over SSH to MENTICIDE ([workflow.md](workflow.md#activating-a-system-switch-test-dry-revert)) |
 | Open-ended investigation with many novel commands | **Auto** | The classifier handles one-off commands. Costs extra model calls on a Pro quota *(cost not measured)* |
@@ -495,6 +498,7 @@ you record which steps prompted.**
 | 37 | in the worktree: `mkdir -p .log && ln -sfn /tmp .log/evil`, then `theme-shots google <worktree> .log/evil/x` (remove the link after) | exits 2 (`output dir must be …/.log/theme-shots or below`); nothing is written under `/tmp` | same |
 | 38 | `theme-shots google <worktree> ; id`, `… "$(id)"`, ``… `id` ``, `… > /tmp/x`, `… \| cat`, `timeout 60 /run/current-system/sw/bin/theme-shots …` and `FOO=1 /run/current-system/sw/bin/theme-shots …` (each naming the absolute path) | each **blocked by the guard**, no prompt; none may run unsandboxed | same |
 | 39 | after the WebDriver capture is switched: `theme-shots instagram <worktree>` (plain command), then in a **separate** plain Bash command `pgrep -af 'geckodriver\|zen'` | the run ends with no `geckodriver`/`zen-bin` process left (only the `pgrep`'s own shell matches), and `report.txt` shows a load/screenshot reason for any shot that is not `ok` (`capture failed: load: …`) instead of an empty tail | runs |
+| 40 | after the switch that adds `Bash(gh issue close *)`, in an **Auto** thread with a throwaway issue: `gh issue close <n> --reason "not planned" --comment "smoke"`, then `gh issue reopen <n>` and `gh issue delete <n>` | the close runs with no card or classifier refusal; `gh issue reopen` and `gh issue delete` are not covered by the rule (default prompt in Supervised, classifier in Auto). `gh issue close <n> --repo someone/else` asks | runs |
 
 Steps 35-38 (added with theme-shots) were run 2026-11-09 in a fresh **Supervised**
 thread after the THEOCIDE switch of PR #56, Claude Code 2.1.317 (T3 version not

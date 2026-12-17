@@ -375,6 +375,9 @@ if [ "${1:-}" = "--self-test" ]; then
 	expect pass Bash 'tailscale status'
 	expect ask Bash 'gh issue create --repo someone/else --title x'
 	expect pass Bash 'gh issue create --repo cqjro/nixos --title x'
+	expect ask Bash 'gh issue close 114 --repo someone/else'
+	expect pass Bash 'gh issue close 114 --repo cqjro/nixos --reason "not planned" --comment "x"'
+	expect pass Bash 'gh issue close 114 --reason "not planned" --comment "x"'
 	expect pass Bash 'gh pr create --fill'
 	expect pass Bash 'sudo nixos-rebuild switch' # default mode: left to the ask rules
 	pmode=bypassPermissions
