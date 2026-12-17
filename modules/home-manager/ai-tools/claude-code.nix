@@ -278,6 +278,9 @@
 					"Bash(gh pr update-branch *)"
 					"Bash(gh pr comment *)"
 					"Bash(gh pr close *)"
+					# deleting an issue is not reversible (close is); in Auto the
+					# classifier let one through unprompted on 2026-12-17
+					"Bash(gh issue delete *)"
 					"Bash(gh api *)"
 					"Bash(gh repo create *)"
 					"Bash(gh repo delete *)"
