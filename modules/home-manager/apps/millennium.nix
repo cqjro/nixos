@@ -15,6 +15,8 @@
 			# colour-2 on hover. With our palette that is a light pill that goes
 			# darker on hover, so swap it: darker than the collection box at rest
 			# (colour-2 = base00), lighter on hover (colour-4 = base03).
+			#
+			# Library background: Steam's own grey-blue gradient, appended override below.
 			theme = pkgs.millenniumThemes.space.overrideAttrs (old: {
 				postInstall = (old.postInstall or "") + ''
 					chmod -R u+w $out
@@ -27,6 +29,18 @@
 					/* nixos: game rows are darker at rest, lighter on hover */
 					._3x1HklzyDs4TEjACrRO2tB ._2-O4ZG0KrnSrzISHBKctFQ:hover {
 						background-color: rgb(var(--st-color-4));
+					}
+					EOF
+					cat >> $out/src/css/steam/libHome.css <<'EOF'
+
+					/* nixos: the library content area sits on Steam's own grey-blue gradient
+					   (rgb(45,51,60) to rgb(23,29,37)), which the theme never restyles and which
+					   shows below the shelves; fill it with the theme background instead.
+					   Hashed class names, found with DevTools on 2026-12-18: recheck after a
+					   Steam client update if the grey-blue comes back. */
+					.CejrUD0B-k8-._4jbG0oe2QO4- {
+						background-image: none !important;
+						background-color: rgb(var(--st-background)) !important;
 					}
 					EOF
 				'';
