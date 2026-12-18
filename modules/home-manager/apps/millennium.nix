@@ -17,6 +17,10 @@
 			# (colour-2 = base00), lighter on hover (colour-4 = base03).
 			#
 			# Library background: Steam's own grey-blue gradient, appended override below.
+			#
+			# The appended blocks use <<-'EOF': Nix leaves our tab indentation in the
+			# script, and only <<- strips leading tabs, so a plain <<'EOF' never saw
+			# its terminator and swallowed the rest of the script.
 			theme = pkgs.millenniumThemes.space.overrideAttrs (old: {
 				postInstall = (old.postInstall or "") + ''
 					chmod -R u+w $out
@@ -24,14 +28,14 @@
 						--replace-fail 'rgba(1, 169, 234)' 'rgb(var(--st-blue))'
 					substituteInPlace $out/src/css/steam/sidebar.css \
 						--replace-fail 'background-color: rgb(var(--st-color-4));' 'background-color: rgb(var(--st-color-2));'
-					cat >> $out/src/css/steam/sidebar.css <<'EOF'
+					cat >> $out/src/css/steam/sidebar.css <<-'EOF'
 
 					/* nixos: game rows are darker at rest, lighter on hover */
 					._3x1HklzyDs4TEjACrRO2tB ._2-O4ZG0KrnSrzISHBKctFQ:hover {
 						background-color: rgb(var(--st-color-4));
 					}
 					EOF
-					cat >> $out/src/css/steam/libHome.css <<'EOF'
+					cat >> $out/src/css/steam/libHome.css <<-'EOF'
 
 					/* nixos: the library content area sits on Steam's own grey-blue gradient
 					   (rgb(45,51,60) to rgb(23,29,37)), which the theme never restyles and which
