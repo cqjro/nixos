@@ -21,6 +21,12 @@
 			# The appended blocks use <<-'EOF': Nix leaves our tab indentation in the
 			# script, and only <<- strips leading tabs, so a plain <<'EOF' never saw
 			# its terminator and swallowed the rest of the script.
+			#
+			# This is a local customisation, not a workaround for an upstream bug: the
+			# theme works as designed and we recolour it, so there is no registry row.
+			# The hashed Steam class names break silently on a client update; if the
+			# grey-blue background or the pill colours come back, look the elements up
+			# again with DevTools (steam -cef-enable-debugging, http://localhost:8080).
 			theme = pkgs.millenniumThemes.space.overrideAttrs (old: {
 				postInstall = (old.postInstall or "") + ''
 					chmod -R u+w $out
@@ -40,7 +46,7 @@
 					/* nixos: the library content area sits on Steam's own grey-blue gradient
 					   (rgb(45,51,60) to rgb(23,29,37)), which the theme never restyles and which
 					   shows below the shelves; fill it with the theme background instead.
-					   Hashed class names, found with DevTools on 2026-12-18: recheck after a
+					   Hashed class names, found with DevTools on 2026-12-17: recheck after a
 					   Steam client update if the grey-blue comes back. */
 					.CejrUD0B-k8-._4jbG0oe2QO4- {
 						background-image: none !important;
