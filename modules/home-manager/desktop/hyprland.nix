@@ -194,7 +194,7 @@
 
               shadow = {
                 enabled = true;
-                range = 4;                   # px past the window edge; kept under half the 10px gap (2 * gaps_in) so shadows never overlap neighbours
+                range = 8;                   # px past the window edge; kept under the 10px gap (2 * gaps_in) so a shadow never reaches the neighbouring window
                 render_power = 2;            # lower = softer falloff, stays visible at this small range
                 color = lib.mkForce "rgba(${toString config.lib.stylix.colors.base0D}90)";  # focused: same shadow as before (same alpha), palette blue
                 color_inactive = lib.mkForce "rgba(00000090)";  # unfocused: the soft black shadow the focused window had before
