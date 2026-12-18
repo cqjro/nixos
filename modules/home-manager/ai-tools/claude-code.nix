@@ -315,6 +315,10 @@
 					"Bash(gh auth login*)"
 					"Bash(gh auth logout*)"
 					"Bash(gh auth switch*)"
+					# deleting an issue is not reversible (close is), and in Auto the
+					# classifier let one through unprompted on 2026-12-17, so it is a
+					# deny, not an ask: the human runs it in a terminal
+					"Bash(gh issue delete *)"
 					"Bash(git credential*)"
 					"Bash(*hosts.yml*)"
 

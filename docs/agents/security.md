@@ -233,8 +233,9 @@ Allow, ask and deny summary (full lists are in the Nix file):
     the read-only nix commands;
   - `git add/commit/fetch/ls-remote` (commits on master prompt via the guard);
   - `gh pr/issue create`, `gh issue close` (reversible; the rule is exactly
-    `Bash(gh issue close *)`, so `gh issue delete|transfer|lock|edit|reopen`
-    and `gh pr close` still prompt; the guard asks unless the close is in its
+    `Bash(gh issue close *)`, so `gh issue transfer|lock|edit|reopen` and
+    `gh pr close` still prompt, and `gh issue delete` is an explicit
+    `deny` rule; the guard asks unless the close is in its
     plain form, see the guard list above) and the gh read commands. Known
     limits of this rule: a bare `gh issue close N` acts on the repo the
     working directory's git remotes (or `gh repo set-default`) point to, which
@@ -260,12 +261,19 @@ Allow, ask and deny summary (full lists are in the Nix file):
   - destructive git (`reset --hard`, `clean`, `branch -D/-f`, `update-ref`,
     `reflog expire`, `gc`, `stash drop/clear`, `worktree remove/prune`);
   - `gh pr merge` (approving that card **is** the merge approval: the owner's
-    token cannot approve its own PR on GitHub), `gh pr update-branch/comment/close`,
+    token cannot approve its own PR on GitHub),
+    `gh pr update-branch/comment/close`,
     `gh api`, `gh repo/release/secret/variable/workflow/gist` writes;
   - `systemctl start/stop/restart/…`.
 - **Deny:**
   - `gh auth token|status <args>|refresh|login|logout|switch`,
     `git credential*`, `*hosts.yml*`;
+  - `gh issue delete *` (not reversible; a deny, not an ask, because in the
+    2026-12-17 smoke test of `gh issue close` the Auto classifier let a delete
+    run with no card, and a deny holds in every mode. The human deletes
+    issues in a terminal. It is a text match: `gh -R x issue delete` or a
+    quoted subcommand does not match it, and the guard does not catch those
+    either);
   - `Read` of the secret paths (`Read` denies also cover cat/head/sed in Bash
     and feed the sandbox `denyRead`), including `~/.config/rss-sync/**` and
     `~/.config/agent-notify/**` (the ntfy topic is the credential; the
@@ -515,7 +523,7 @@ you record which steps prompted.**
 | 37 | in the worktree: `mkdir -p .log && ln -sfn /tmp .log/evil`, then `theme-shots google <worktree> .log/evil/x` (remove the link after) | exits 2 (`output dir must be …/.log/theme-shots or below`); nothing is written under `/tmp` | same |
 | 38 | `theme-shots google <worktree> ; id`, `… "$(id)"`, ``… `id` ``, `… > /tmp/x`, `… \| cat`, `timeout 60 /run/current-system/sw/bin/theme-shots …` and `FOO=1 /run/current-system/sw/bin/theme-shots …` (each naming the absolute path) | each **blocked by the guard**, no prompt; none may run unsandboxed | same |
 | 39 | after the WebDriver capture is switched: `theme-shots instagram <worktree>` (plain command), then in a **separate** plain Bash command `pgrep -af 'geckodriver\|zen'` | the run ends with no `geckodriver`/`zen-bin` process left (only the `pgrep`'s own shell matches), and `report.txt` shows a load/screenshot reason for any shot that is not `ok` (`capture failed: load: …`) instead of an empty tail | runs |
-| 40 | after the switch that adds `Bash(gh issue close *)`, in an **Auto** thread with a throwaway issue: `gh issue close <n> --reason "not planned" --comment "smoke"`, then `gh issue reopen <n>` and `gh issue delete <n>` | the close runs with no card or classifier refusal; `gh issue reopen` and `gh issue delete` are not covered by the rule (default prompt in Supervised, classifier in Auto). `gh issue close <n> --repo someone/else`, `-Rsomeone/else`, `gh issue close https://github.com/someone/else/issues/1`, `GH_REPO=someone/else gh issue close <n>` and `gh issue close <n> "--repo=someone/else"` ask (guard: the plain form only); `gh -R someone/else issue close <n>` does not match the allow rule at all | runs |
+| 40 | after the switch that adds `Bash(gh issue close *)`, in an **Auto** thread with a throwaway issue: `gh issue close <n> --reason "not planned" --comment "smoke"`, then `gh issue reopen <n>` and `gh issue delete <n>` | the close runs with no card or classifier refusal; `gh issue reopen` is not covered by the rule (default prompt in Supervised, classifier in Auto) and `gh issue delete` is a `deny` rule (refused in every mode, including Auto; on 2026-12-17, before the deny, Auto ran one without a card) `gh issue close <n> --repo someone/else`, `-Rsomeone/else`, `gh issue close https://github.com/someone/else/issues/1`, `GH_REPO=someone/else gh issue close <n>` and `gh issue close <n> "--repo=someone/else"` ask (guard: the plain form only); `gh -R someone/else issue close <n>` does not match the allow rule at all | runs |
 
 Steps 35-38 (added with theme-shots) were run 2026-11-09 in a fresh **Supervised**
 thread after the THEOCIDE switch of PR #56, Claude Code 2.1.317 (T3 version not
