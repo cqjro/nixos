@@ -196,8 +196,8 @@
                 enabled = true;
                 range = 40;                  # bigger spread = softer "glow" vs. a hard shadow
                 render_power = 4;            # higher = smoother falloff
-                color = lib.mkForce "rgba(00000090)";    # focused window: visible soft shadow
-                color_inactive = lib.mkForce "rgba(00000000)";  # unfocused: fully transparent = no shadow
+                color = lib.mkForce "rgba(${toString config.lib.stylix.colors.base0D}cc)";  # focused: palette-blue glow so the active window stands out
+                color_inactive = lib.mkForce "rgba(00000090)";  # unfocused: the soft black shadow the focused window had before
               };
 
               blur = {
