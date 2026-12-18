@@ -10,11 +10,25 @@
 			# achievements and event-date badges in the library home (libHome.css),
 			# which no --st-* variable reaches. Point it at our blue. --replace-fail
 			# makes the build stop if a theme update changes or drops that line.
+			#
+			# Sidebar game rows: the theme fills them with colour-4 at rest and
+			# colour-2 on hover. With our palette that is a light pill that goes
+			# darker on hover, so swap it: darker than the collection box at rest
+			# (colour-2 = base00), lighter on hover (colour-4 = base03).
 			theme = pkgs.millenniumThemes.space.overrideAttrs (old: {
 				postInstall = (old.postInstall or "") + ''
 					chmod -R u+w $out
 					substituteInPlace $out/src/css/steam/libHome.css \
 						--replace-fail 'rgba(1, 169, 234)' 'rgb(var(--st-blue))'
+					substituteInPlace $out/src/css/steam/sidebar.css \
+						--replace-fail 'background-color: rgb(var(--st-color-4));' 'background-color: rgb(var(--st-color-2));'
+					cat >> $out/src/css/steam/sidebar.css <<'EOF'
+
+					/* nixos: game rows are darker at rest, lighter on hover */
+					._3x1HklzyDs4TEjACrRO2tB ._2-O4ZG0KrnSrzISHBKctFQ:hover {
+						background-color: rgb(var(--st-color-4));
+					}
+					EOF
 				'';
 			});
 
@@ -35,9 +49,9 @@
 				"--st-color-1" = hexToRGB c.base01;
 				"--st-color-2" = hexToRGB c.base00;
 				"--st-color-3" = hexToRGB c.base01;
-				# the theme (2026-11-26 onwards) fills every sidebar game row with colour-4
-				# (stock 24,24,24 on a 17,17,17 collection box): base03 is the closest
-				# subtle lift over base01; base02 made the pills a light lavender
+				# colour-4 is the sidebar game-row hover (see the theme patch above) and
+				# fills some library buttons: base03 is a subtle lift over base01;
+				# base02 made them a light lavender
 				"--st-color-4" = hexToRGB c.base03;
 				"--st-color-5" = hexToRGB c.base03;
 
