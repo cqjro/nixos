@@ -196,7 +196,9 @@
                 enabled = true;
                 range = 8;                   # px past the window edge; kept under the 10px gap (2 * gaps_in) so a shadow never reaches the neighbouring window
                 render_power = 2;            # lower = softer falloff, stays visible at this small range
-                color = lib.mkForce "rgba(${toString config.lib.stylix.colors.base07}20)";  # focused: palette white (test colour), much lighter than the unfocused black shadow
+                # TODO(owner): the focused shadow colour (base07 white at 12.5% alpha) and opacity are
+                # a placeholder the owner wants to tweak when this module is next reviewed.
+                color = lib.mkForce "rgba(${toString config.lib.stylix.colors.base07}20)";  # focused: palette white, much lighter than the unfocused black shadow
                 color_inactive = lib.mkForce "rgba(00000090)";  # unfocused: the soft black shadow the focused window had before
               };
 
