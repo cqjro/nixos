@@ -31,6 +31,7 @@
 					qtwebengine
 					qtwebchannel
 					qtdeclarative
+					qtmultimedia
 				];
 				meta.license = [ lib.licenses.gpl2Plus ];
 			};

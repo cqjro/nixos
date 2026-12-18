@@ -43,7 +43,7 @@
 			extest.enable = true;
 
 			package = if config.manifest.enableMillennium
-				then pkgs.millennium-steam # steam with millennium theming
+				then pkgs.steamWithMillennium # steam with millennium theming
 				else pkgs.steam; # vanilla client as a fallback
 
 			remotePlay.openFirewall = true;

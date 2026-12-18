@@ -5,7 +5,7 @@
 			type = lib.types.bool;
 			default = true;
 			description = ''
-				Use millennium-steam (themed Steam client) instead of the vanilla steam package.
+				Use steamWithMillennium (themed Steam client) instead of the vanilla steam package.
 				Set to false for an untouched client.
 			'';
 		};
