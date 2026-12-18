@@ -226,6 +226,23 @@ and a one-line pointer in the AGENTS.md index.
   (e.g. the scratchpad). Do not use `$TMPDIR` in the path: the sandbox and the
   excluded command see different values.
 
+- **`cannot create Unix domain socket: Operation not permitted` from `nix` or
+  `./rebuild.sh`** — the command ran sandboxed, not unsandboxed; the policy is
+  not missing a socket allowance (the nix daemon socket is deliberately never
+  opened inside the sandbox, see security.md). Reproduced 2026-12-17: plain
+  `./rebuild.sh eval THEOCIDE` and plain `nix eval …` work; the same command
+  fails when it is chained, piped, or flags sit between `nix` and the
+  subcommand (`nix --extra-experimental-features … build` matches no
+  `nix build *` entry). The usual trap is a **scratch clone outside the
+  working directories** (`$scratchpad/clone`, `/tmp/…`): the shell cannot stay
+  `cd`'d there (cwd resets to the worktree), so the only way in is `cd <clone>
+  && ./rebuild.sh …`, which is chained and therefore sandboxed. Fix: run
+  `./rebuild.sh` as a plain command from the thread's own worktree (a branch
+  there is the intended place), or, for another checkout, use the excluded
+  `nix` commands by path as plain commands, e.g. `nix eval --raw
+  path:<clone>#nixosConfigurations.THEOCIDE.config.system.build.toplevel.drvPath`
+  (verified) or `nix build <clone>#…`. Do not widen `excludedCommands` for this.
+
 - **Sandbox placeholders in `git status`** — inside a sandboxed worktree,
   `/dev/null` placeholder files (`.zshrc`, `.mcp.json`, `.claude/settings.json`,
   …) show as untracked and `.git/config.lock` exists, so `git checkout -b` fails

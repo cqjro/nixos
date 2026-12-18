@@ -367,6 +367,10 @@ Read the matching entry before touching that area.
 - **cloudflared tunnel commands** — never give `sudo cloudflared tunnel …`
   (`sudo` resets `HOME`, so the origin cert is not found). The human runs it as
   their own user; `sudo` is only for installing the credentials JSON.
+- **`cannot create Unix domain socket` from `nix`/`./rebuild.sh`** — the command
+  ran sandboxed (chained, piped, flags before the subcommand, or a scratch clone
+  you can only reach with `cd … &&`); run it plain from the worktree or use
+  `nix eval|build path:<clone>#…`. The policy needs no change.
 - **Do not add `nix flake check` to `rebuild.sh`.**
 - **Build `result` links pin whole closures** — GC cannot free what a worktree's
   `result` symlink still roots; remove finished worktrees.

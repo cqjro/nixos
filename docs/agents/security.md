@@ -90,6 +90,18 @@ They are excluded because they cannot work inside it:
 | `ss`, `ip addr/route/link show` | sandbox has its own network namespace |
 | read-only `hyprctl` subcommands, `nvidia-smi`, `vulkaninfo`, `glxinfo`, `eglinfo`, `wayland-info`, `mpv`, `waydroid`, `adb` | GPU/display probes need `/dev/dri`, Wayland and Hyprland sockets |
 
+Exclusion matches the **plain command** only, by its leading words: `nix eval *`
+does not match `nix --extra-experimental-features … eval`, and `./rebuild.sh *`
+does not match `cd <dir> && ./rebuild.sh …`, a pipe, or an absolute path to
+another checkout's `rebuild.sh`. Those run sandboxed and fail with `cannot
+create Unix domain socket` (reproduced 2026-12-17 in a scratch clone outside the
+working directories, where the shell cannot stay `cd`'d; the same
+`nix eval path:<clone>#…` as a plain command works). This is by design, not a
+missing socket allowance: the sandbox blocks `AF_UNIX` creation wholesale
+(seccomp), so a daemon-socket exception is not a narrow rule, and a
+leading-`*` exclusion for `rebuild.sh` would run any agent-written script
+unsandboxed. See gotchas.md, "`cannot create Unix domain socket`".
+
 `nix run/shell/develop` are **not** excluded on purpose: they would run
 arbitrary code outside the sandbox, so they fail in agent sessions. `sudo`
 always stays sandboxed (Claude Code's rule) and therefore fails there too.
