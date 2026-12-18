@@ -302,7 +302,8 @@ pairing and T3 on MENTICIDE: [`docs/agents/t3-claude.md`](docs/agents/t3-claude.
   `./rebuild.sh check|eval|build|generations`,
   `nix eval|build`. Human-approved: `switch`, `test`, `dry`, `revert`, `push`,
   `git push`, commits on `master`, `gh pr merge|comment|update-branch`,
-  `gh issue delete`, `gh api` and `sudo`. No passwordless sudo for `nixos-rebuild`; never run
+  `gh api` and `sudo`. No passwordless sudo for `nixos-rebuild`; never run
+  `gh issue delete` (denied; the human runs it) or
   `tailscale serve`/`set` (the guard blocks it). Activation (`switch`, `test`,
   `dry`, `revert`, `nixos-rebuild switch|boot|test|dry-activate`) is also refused
   in Auto and Full access, where no person sees a card: from Auto, launch a
