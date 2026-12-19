@@ -15,10 +15,10 @@ let
 		"nightwatch75/file-search".default = true; # Super+R F
 		"dmopp/settings-to-nix".default = true; # exports GUI-made settings as a Nix file
 		"mindnbytes/nix-status".default = true; # generations, closure diff, flake updates
-		"alexander/screen-toolkit".default = true; # Super+S chain: ocr, qr, colour, measure, record
+		"alexander/screen-toolkit".default = true; # Super+I chain: ocr, qr, colour, measure, record
 		"knyrps/nix-search".default = true; # launcher /nix
 		"srounce/systemd".default = true; # launcher /svc
-		"jamesfeeder/special-workspaces".default = true; # Hyprland only: `magic` workspace in the bar
+		"jamesfeeder/special-workspaces".default = true; # Hyprland only: `games` special workspace in the bar
 		"mera/localsend".default = true; # needs TCP+UDP 53317 open (THEOCIDE/REGICIDE machine.nix)
 		"tmelik/system-monitor".default = true;
 		"liamwh/emoji-picker".default = true;
@@ -73,7 +73,8 @@ let
 			networkmanager # nmcli
 			python3
 			# The manifest names its dependency `proton-vpn-cli`; nixpkgs ships the
-			# binary as `protonvpn`.
+			# binary as `protonvpn`. A local naming shim, not an upstream bug: nothing to
+			# track, so no TODO-remove row.
 			(runCommand "proton-vpn-cli-shim" { } ''
 				mkdir -p $out/bin
 				ln -s ${proton-vpn-cli}/bin/protonvpn $out/bin/proton-vpn-cli
