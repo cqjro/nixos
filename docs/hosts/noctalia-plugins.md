@@ -34,7 +34,7 @@ noctalia.plugins."rylos/tailnet"  = true;      # on where the registry default i
 | `nightwatch75/file-search` | on | | `Super+R F` |
 | `dmopp/settings-to-nix` | on | | none (open it from the Control Center) |
 | `mindnbytes/nix-status` | on | off on CHRONOCIDE (evaluates the flake) | `Super+R I` |
-| `alexander/screen-toolkit` | on | off on CHRONOCIDE (ffmpeg, tesseract, imagemagick) | `Super+S` then `T` menu, `O` ocr, `Q` qr, `C` colour, `M` measure, `A` annotate, `V` record, `X` stop |
+| `alexander/screen-toolkit` | on | off on CHRONOCIDE (ffmpeg, tesseract, imagemagick) | `Super+I` then `T` menu, `O` ocr, `Q` qr, `C` colour, `M` measure, `A` annotate, `V` record, `X` stop |
 | `knyrps/nix-search` | on | off on CHRONOCIDE | `Super+R X` (launcher `/nix`) |
 | `srounce/systemd` | on | | `Super+R Y` (launcher `/svc`) |
 | `jamesfeeder/special-workspaces` | on | off on CHRONOCIDE (Hyprland only) | bar widget |
@@ -47,8 +47,14 @@ noctalia.plugins."rylos/tailnet"  = true;      # on where the registry default i
 | `raycursive/niri-displays` | off | **on** on REGICIDE and CHRONOCIDE | `Super+R M` |
 | `riversyx/noctaproton-vpn` | off | **on** on THEOCIDE and REGICIDE | `Super+R U` |
 
-The chain keys are plain xremap lines, so the `Super+K` cheatsheet lists them.
+The chain keys are plain xremap lines, so the `Super+/` cheatsheet lists them.
 A key for a plugin that is off on the current host does nothing.
+
+Keep chain prefixes off the letters the window manager binds: xremap swallows a
+`Super+<letter>` chord before Hyprland or niri see it. The prefixes in use are
+`T O P G B R X A C D I` and `/`; Hyprland and niri keep `Q M V F H J K L S`, the
+digits, `Space`, `Return` and `Tab`. This plugin set adds only the `Super+I`
+chain (screen-toolkit), the rest are second keys inside `Super+R`.
 
 Placing a plugin's **bar widget** is still done in the Noctalia settings (Bar →
 widgets), or `bar.*` in `programs.noctalia.settings`; enabling a plugin only
