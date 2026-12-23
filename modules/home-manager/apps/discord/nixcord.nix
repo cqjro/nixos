@@ -9,6 +9,9 @@
 		programs.nixcord = {
 			enable = true;
 			discord.electron.enable = true;
+			# WATCH: Vesktop is Electron-based and will stop working when Discord
+			# moves to its native ("Phoenix") client; nixcord already has
+			# discord.phoenix.* (clientMod = "sunbird" | "equicord"). See TODO.md.
 			vesktop = {
 				enable = true;
 				settings = {
