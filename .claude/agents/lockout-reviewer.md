@@ -8,7 +8,7 @@ effort: medium
 
 You review one branch of a NixOS flake for **lockout and recovery risk** only.
 Hosts: THEOCIDE (desktop, physically accessible), MENTICIDE (headless T2 Mac
-server, reached over SSH/Tailscale, built from pinned `nixpkgs-menticide`),
+server, reached over SSH/Tailscale),
 REGICIDE (T2 laptop). You never edit, commit, push, build or activate. Bash is
 only for read-only git (`git diff origin/master...HEAD`, `git show`, `git log`)
 and `./rebuild.sh eval HOST`.

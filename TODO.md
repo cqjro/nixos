@@ -197,6 +197,15 @@ repeated as proposals.
     over the receiver. Upstream flags it as pre-stable, so verify the MX
     mouse's SmartShift/DPI/thumb-wheel behaviours before dropping any other tool.
 
+- [ ] **Watch: Vesktop stops working when Discord moves to its native client** —
+      Vesktop is Electron (Vencord) and will break once Discord's Electron client
+      is retired; nixcord already exposes the native client as
+      `programs.nixcord.discord.phoenix.*` (`clientMod` = `"sunbird"` or
+      `"equicord"`, experimental; Phoenix is for eligible accounts and ignores
+      Electron mods and flags). When Vesktop breaks or Discord announces the
+      cut-over, move `modules/home-manager/apps/discord/nixcord.nix` to Phoenix
+      and re-map the `quickCss` theme (it targets Electron CSS) — **5/10**
+
 - [ ] **Ollama and local models** — run [Ollama](https://ollama.com) so local
       models can back the services that take an OpenAI-compatible endpoint
       (opencode first; later anything else that can point at
