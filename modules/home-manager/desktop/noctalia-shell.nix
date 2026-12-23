@@ -84,8 +84,10 @@ let
 	widgetSettings = {
 		# The games workspace is named with a Nerd Font glyph (hyprland.nix); the
 		# plugin's default font size (11) draws a glyph smaller than the digits in
-		# the workspaces widget, so it is larger here. Tune by eye.
-		"jamesfeeder/special-workspaces".font_size = 16;
+		# the workspaces widget (16 still looked too small on the live bar), so it
+		# is larger here. The chip itself is a fixed 16 px tall; if a bigger value
+		# clips, lower it. Tune by eye.
+		"jamesfeeder/special-workspaces".font_size = 22;
 	};
 
 	# Noctalia's own defaults for `[bar.*] start` and `end` (src/config/config_types.h
