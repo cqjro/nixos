@@ -50,7 +50,7 @@
 					instagram-web-styling
 						nixpkgs-web-styling
 						wikipedia-web-styling
-						claude-web-styling
+						# claude-web-styling  # disabled until the Claude styling is fixed (see TODO.md); the fragment is kept
 						calibre
 					apps-packages
 					proton-apps

@@ -43,7 +43,10 @@ repeated as proposals.
   - [ ] **Fix the Claude (claude.ai) styling**
         (`modules/theme/webstyling/claude-web-styling.nix`; it exists but is not
         in the flat Stylix pass the other sites got, and Claude re-injects its
-        palette after hydration, so some surfaces still show Claude's own colors)
+        palette after hydration, so some surfaces still show Claude's own colors).
+        **Currently disabled**: its `claude-web-styling` import is commented out in
+        `modules/hosts/THEOCIDE/machine.nix`, so claude.ai renders unstyled;
+        uncomment it as the last step once the fixes below land
     - [ ] Collect manual screenshots of claude.ai (it is login-only, so
           `theme-shots` cannot reach the chat UI): new chat, an open conversation
           with code blocks, the sidebar and project list, settings, a modal and a
