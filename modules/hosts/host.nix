@@ -22,7 +22,6 @@
 				inputs.self.modules.nixos.bluetooth
 				inputs.self.modules.nixos.ssh
 				inputs.self.modules.nixos.networking
-				inputs.self.modules.nixos.vpn
 				inputs.self.modules.nixos.stylix
 				inputs.self.modules.nixos.nvidia
 inputs.self.modules.nixos.games
@@ -73,7 +72,6 @@ inputs.self.modules.nixos.games
 				inputs.self.modules.nixos.bluetooth
 				inputs.self.modules.nixos.ssh
 				inputs.self.modules.nixos.networking
-				inputs.self.modules.nixos.vpn
 				inputs.self.modules.nixos.stylix
 				inputs.self.modules.nixos.power-profiles
 				# inputs.self.modules.nixos.android
