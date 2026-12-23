@@ -190,7 +190,7 @@ require_may_build() {
     local me
     me=$(this_host)
     if [ "$me" != THEOCIDE ] && [ "$1" != "$me" ]; then
-        die "Refusing to build $1 on $me: only THEOCIDE builds other hosts. Use './rebuild.sh eval $1' here, or build $1 on THEOCIDE."
+        die "Refusing to build $1 on $me: only THEOCIDE builds other hosts. Use './rebuild.sh eval $1' here. Agents: push the branch and delegate the build to a THEOCIDE thread (docs/agents/workflow.md, 'Delegating a THEOCIDE build'); do not ask the human to run it."
     fi
 }
 

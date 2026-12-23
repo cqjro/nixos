@@ -19,6 +19,10 @@ loaded twice.
   - `merge-pr` does the squash merge and gives the rollout steps.
 - **T3 tools** (`mcp__t3-code__*`) are deferred, so load them with `ToolSearch` before use:
   - **PRs:** call `link_pull_request` after creating or touching a PR. When asked to babysit one, call `watch_pull_request` and end the turn. Call `unwatch_pull_request` when handing back.
+  - **Builds on THEOCIDE from MENTICIDE:** `t3_environment_links`, `t3_project_list`
+    (with the environment id), `delegate_task` (`target.environmentId`),
+    `schedule_task` and `delete_scheduled_task` for the offline queue; the
+    steps are in `docs/agents/workflow.md`. Do not ask the human to run the build.
   - **Threads:** use `t3_thread_launch` with `workspaceStrategy` for new branch threads.
   - **Secrets:** `request_secret` only for a secret a T3 tool consumes via a `secretRef` (it cannot write a value to a file). Repo/service secrets: point the module at a runtime path and hand the human the command to create the file; see `docs/agents/secrets.md`.
 - **mcp-nixos** tools are deferred too (see AGENTS.md, "Using mcp-nixos").

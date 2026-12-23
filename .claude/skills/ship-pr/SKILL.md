@@ -10,7 +10,7 @@ Stop and report at the first failure; do not push a branch that fails tier 0.
 1. **Scope.** `git diff --stat origin/master...HEAD` and the uncommitted state.
    Work out the affected hosts from `modules/hosts/host.nix` and each
    `machine.nix` (which hosts import the changed fragments). Only THEOCIDE builds other
-   hosts; on any other machine never build another host (MENTICIDE's disk fills): use `./rebuild.sh eval HOST` instead.
+   hosts; on any other machine never build another host (MENTICIDE's disk fills): use `./rebuild.sh eval HOST`, then push the branch and delegate that host's tier-0 build to a THEOCIDE thread (workflow.md, "Delegating a THEOCIDE build"; queued if THEOCIDE is off). Do not hand the human the build.
 2. **Tier 0.** `./rebuild.sh check <hosts>` then `./rebuild.sh build <host>`
    for each host this machine may build. Empty output + exit 0 = success; on
    THEOCIDE summarise the closure diff (new/removed packages, size).

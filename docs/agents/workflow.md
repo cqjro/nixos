@@ -13,7 +13,7 @@ picking the T3 environment in the client.
 | Thread runs on | Edit config for | `eval` | `build` | `test` / `dry` | `switch` |
 | --- | --- | --- | --- | --- | --- |
 | THEOCIDE (home, fast) | any host | any host | THEOCIDE, MENTICIDE, CHRONOCIDE (REGICIDE only once its firmware is imported here) | THEOCIDE locally (card in a Supervised thread plus the askpass dialog at the desk, or the human in a terminal incl. T3's); MENTICIDE only by the human from a terminal (`--target`) | THEOCIDE, from merged `master`, human-approved (same routes) |
-| MENTICIDE (away, always on) | any host | any host — **eval-only for THEOCIDE** | MENTICIDE only (**never another host**: the disk fills; `rebuild.sh build` refuses) | human, over SSH | human, over SSH |
+| MENTICIDE (away, always on) | any host | any host — **eval-only for THEOCIDE** | MENTICIDE only (**never another host**: the disk fills; `rebuild.sh build` refuses); other hosts by [delegating to a THEOCIDE thread](#delegating-a-theocide-build-from-another-machine) | human, over SSH | human, over SSH |
 
 - **Only THEOCIDE builds other hosts; every other machine builds only itself.** A
   THEOCIDE build there filled the disk. Use `./rebuild.sh eval HOST`; the build
@@ -24,7 +24,8 @@ picking the T3 environment in the client.
 - MENTICIDE has its own clone of the repo, owned by `t3code` in its home
   (`/var/lib/t3code`), and a `./rebuild.sh build MENTICIDE` was tested there. A
   MENTICIDE thread is therefore a full repo thread: edit, `check`, `eval`, build
-  MENTICIDE and commit/push like on THEOCIDE (THEOCIDE stays eval-only).
+  MENTICIDE and commit/push like on THEOCIDE (a THEOCIDE build is delegated,
+  see below).
   Building MENTICIDE needs its firmware imported into MENTICIDE's store once
   (`nix run .#t2-firmware-import -- MENTICIDE`; see `docs/firmware.md`). That
   clone is agent-writable, so it must never be the source of a privileged
@@ -99,6 +100,84 @@ person would see a card ([security.md](security.md#t3-runtime-modes)).
   is not the local machine, and a remote activation needs a terminal).
   THEOCIDE is told about merged changes by the unswitched-changes notifier,
   and switches when you do; nothing pulls or switches automatically.
+
+### Delegating a THEOCIDE build from another machine
+
+When a step needs something only THEOCIDE may run (a `build` or closure diff
+of a host other than the one you are on) and this thread is on MENTICIDE or
+REGICIDE, **do it yourself through the linked environment; do not hand the
+human the command and do not list it as a **You** step.** The only things
+that still go to the human are activation/sudo
+([above](#activating-a-system-switch-test-dry-revert)) and the push card where
+one appears.
+
+1. **Push first.** `./rebuild.sh push` the branch (T3 does not move code; the
+   THEOCIDE thread fetches from GitHub). Note the pushed commit SHA. Do not
+   commit to the branch on THEOCIDE: the delegate only builds and reports.
+2. **Is THEOCIDE up?** `t3_environment_links`: the THEOCIDE entry must be
+   `reachable`. If it says expired, that is a hard blocker (linking needs the
+   UI); report it with the exact status. If it is not reachable, go to
+   [Queueing](#queueing-while-theocide-is-offline).
+3. **Delegate.** `t3_project_list` with THEOCIDE's `environmentId` and take the
+   project whose `repositoryIdentity.canonicalKey` is `github.com/cqjro/nixos`
+   (the read works from MENTICIDE, checked 2026-12-23). Then `delegate_task`
+   with `target: {environmentId, projectId}`, `isolation: "worktree"`,
+   `mode: "async"`, `runtimeMode: "auto"` (never `full-access`) and a
+   self-contained `task`:
+
+   > Build check for branch `<branch>` at commit `<sha>`. In your worktree run
+   > `git fetch origin && git switch --detach <sha>`, then `./rebuild.sh check
+   > <hosts>` and `./rebuild.sh build <host>` for each of `<hosts>`. Make no
+   > commits, push nothing, never run `switch|test|dry|revert` or `sudo`. Reply
+   > with PASS or FAIL per host, the toplevel store path, the closure-diff
+   > summary, and for a failure the exact error lines. If a T2 host's firmware
+   > is missing, report the host and stop.
+
+   Keep the task free of secrets. Then carry on with other work or end the
+   turn; the completion wakes this thread, so do not poll `task_status`.
+4. **Collect.** On the completion, read `task_status` for the summary. On
+   FAIL, fix it here, push, and delegate again (a new `delegate_task`, not a
+   message to the old one). On PASS, continue the lifecycle. List the child
+   under **Delegated** in `Path to close` until it reports.
+
+This direction (MENTICIDE → THEOCIDE) is the same machinery as the verified
+THEOCIDE → MENTICIDE route ([t3-claude.md](t3-claude.md)); the first real
+delegation should confirm that Auto on MENTICIDE may call `delegate_task` with
+another `environmentId` without a card, and the result should be recorded here.
+If it comes back `capability_denied` or asks for approval, report the exact
+text: that is a hard blocker, and the fallback is to hand the human the
+command.
+
+#### Queueing while THEOCIDE is offline
+
+T3 has no durable cross-machine job queue, and a message queued in a thread
+(`t3_queue`) is not a job for another machine. MENTICIDE is always on, so it
+polls for THEOCIDE:
+
+1. After step 1 above, `schedule_task` with `schedule: {type: "interval",
+   everyMs: 1800000}` (30 min), `bindToCurrentThread: true` (the result lands
+   back in this thread), `title: "Queued THEOCIDE build: <branch>"`, and a
+   prompt that is the whole job, since each run starts without this turn's
+   context: the branch, the pinned commit SHA, the hosts, the step 3 task text,
+   and these rules:
+   - Call `t3_environment_links` first. If THEOCIDE is not `reachable`, answer
+     with one line ("THEOCIDE still offline") and stop; do nothing else.
+   - If it is reachable, do steps 3-4 above, then delete this scheduled task
+     (`delete_scheduled_task`) so it never fires again.
+   - If the task has existed for 48 hours (compare its creation time),
+     delete it and tell the human THEOCIDE never came up.
+2. End the turn with the job under **Waiting on**: "THEOCIDE coming online
+   (scheduled task `<id>`)", never as a **You** step. Starting THEOCIDE is not
+   something to ask for; it will happen when the human next uses it.
+3. If the branch changes before THEOCIDE returns, update the task's prompt
+   with the new SHA (`schedule_task` with `scheduledTaskId`), or delete it and
+   queue again. A queued job always builds the commit it names.
+4. The polls spend the shared Pro quota, so keep the prompt short, do not
+   shorten the interval below 30 minutes, and queue one task per branch, not
+   per host.
+
+Not yet exercised end to end: confirm on first use that an interval run posts
+into the bound thread and wakes it, then record the date here.
 
 ## Checkouts
 
