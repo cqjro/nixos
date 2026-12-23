@@ -20,7 +20,7 @@
 			# Proton Mail / VPN / Pass: see proton-apps (apps/proton.nix)
 			obs-studio
 			localsend # airdrop replacement
-			remmina # remote desktop on linux
+			# remmina: archived to modules/_archive/remmina.nix (its tray applet cluttered the Noctalia bar)
 			onlyoffice-desktopeditors # microsoft suite replacement
 			lunatask # end to end crypted task app
 

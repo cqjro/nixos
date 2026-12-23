@@ -84,7 +84,7 @@ also large, so check disk space before the first build (`nix path-info -Sh`).
 | `audio` | its only addition is `easyeffects` (heavy GTK/Qt); pipewire is configured inline |
 | `printing` (CUPS), `vpn` (openconnect-sso, gpclient), `doodads`, `tailscale` | no use case yet; add when needed |
 | `claude-code`, `claude-code-policy`, `secret-guard`, `agent-notifications`, `mcp-servers`, `theme-shots`, all `*-web-styling` | agent tooling and site styling live on THEOCIDE/MENTICIDE; web styling is Zen CSS for sites that are not worth the build time here |
-| `discord-theme` host options, `calibre`, the rest of `apps-packages` (remmina, chromium, helium, image viewers, localsend, lunatask, newsflash) | each is 100 MB to 1 GB of RAM or closure for something Zen/`zathura` already covers |
+| `discord-theme` host options, `calibre`, the rest of `apps-packages` (chromium, helium, image viewers, localsend, lunatask, newsflash) | each is 100 MB to 1 GB of RAM or closure for something Zen/`zathura` already covers |
 | `3d-printing`, `latex`, `languages-packages`, `dwsim`, `xodus-nexus`, `learnharness`, `rss-sync` | heavy toolchains or tools for other machines; use `nix shell` for a one-off |
 
 ## Decisions that differ from the reference brief
