@@ -145,7 +145,9 @@ targets:
   CSS variable to the base16 palette: flat `base00` background, `base01`/`base02`
   elevation, `base03` borders, `base05` text, `base0D` brand blue. Applied to
   both nixcord clients — **Vesktop** (`vesktop` + Vencord) and the standalone
-  **Discord** package.
+  **Discord** package. Both are Electron clients: Vesktop will stop working when
+  Discord switches to its native client (nixcord's `discord.phoenix.*` is the
+  successor; see `TODO.md`).
 - **Spotify** — spicetify with a generated `color.ini` (same mapping) instead of
   a pre-baked theme, so it always matches.
 - **Steam** — the **Millennium** client patch with the same palette mapping;

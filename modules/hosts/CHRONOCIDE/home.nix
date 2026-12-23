@@ -41,7 +41,7 @@
 
 		# Discord itself is not wanted on 4 GB; Vesktop (Super+O V) is. The
 		# discord fragment installs both unless this is off.
-		programs.nixcord.discord.enable = lib.mkForce false;
+		programs.nixcord.discord.electron.enable = lib.mkForce false;
 
 		# 1366x768 panel, scale 1; windows are full width by default, which is
 		# the only comfortable size at this resolution. Shadows and blur are off
