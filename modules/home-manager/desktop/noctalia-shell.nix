@@ -18,7 +18,7 @@ let
 		"alexander/screen-toolkit".default = true; # Super+I chain: ocr, qr, colour, measure, record
 		"knyrps/nix-search".default = true; # launcher /nix
 		"srounce/systemd".default = true; # launcher /svc
-		"jamesfeeder/special-workspaces".default = true; # Hyprland only: `games` special workspace in the bar
+		"jamesfeeder/special-workspaces".default = true; # Hyprland only: the games special workspace in the bar
 		"mera/localsend".default = true; # needs TCP+UDP 53317 open (THEOCIDE/REGICIDE machine.nix)
 		"tmelik/system-monitor".default = true;
 		"liamwh/emoji-picker".default = true;
@@ -61,8 +61,9 @@ let
 	};
 
 	# Left to right on the bar: live indicators first, then the buttons that open
-	# something. A plugin with `start = true` goes after the workspaces instead
-	# (in the order listed last here). Must list every key of barWidgets (asserted
+	# something. A plugin with `start = true` goes after the workspaces instead,
+	# keeping its relative order here (special-workspaces first, so it sits right
+	# against the workspace numbers). Must list every key of barWidgets (asserted
 	# below).
 	barOrder = [
 		"rylos/tailnet"
@@ -74,9 +75,18 @@ let
 		"samuelskovbakke/calculator-plus"
 		"mera/localsend"
 		"raycursive/niri-displays"
-		"tmelik/system-monitor"
 		"jamesfeeder/special-workspaces"
+		"tmelik/system-monitor"
 	];
+
+	# Per-widget settings (declared under `[[widget.setting]]` in the plugin's
+	# manifest), written into that plugin's `[widget.plugin-<name>]` table.
+	widgetSettings = {
+		# The games workspace is named with a Nerd Font glyph (hyprland.nix); the
+		# plugin's default font size (11) draws a glyph smaller than the digits in
+		# the workspaces widget, so it is larger here. Tune by eye.
+		"jamesfeeder/special-workspaces".font_size = 16;
+	};
 
 	# Noctalia's own defaults for `[bar.*] start` and `end` (src/config/config_types.h
 	# at the locked rev). Setting either replaces the list, so they are restated
@@ -169,9 +179,9 @@ in
 		startNames = map nameOf startIds;
 		endNames = (map nameOf endIds) ++ lib.optional nixSearchButton "plugin-nix-search";
 		widgetDefs =
-			lib.listToAttrs (map (id: lib.nameValuePair (nameOf id) {
+			lib.listToAttrs (map (id: lib.nameValuePair (nameOf id) ({
 				type = "${id}:${barWidgets.${id}.entry}";
-			}) barIds)
+			} // (widgetSettings.${id} or { }))) barIds)
 			// lib.optionalAttrs nixSearchButton {
 				plugin-nix-search = {
 					type = "custom_button";

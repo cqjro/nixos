@@ -64,10 +64,14 @@
         target = i;
       }) (lib.range 1 10);
 
-      # Games live on the special workspace "games" (niri: a named workspace).
-      gamesWorkspace = "special:games";
+      # Games live on a special workspace (niri: a named workspace "games"). Its
+      # name is the Nerd Font glyph nf-md-controller_classic (U+F0B82), because the
+      # Noctalia special-workspaces bar widget shows the workspace name as its
+      # label and offers no other way to show an icon. Keep the glyph literal.
+      gamesName = "󰮂";
+      gamesWorkspace = "special:${gamesName}";
       specialWorkspaces = [
-        { key = "S"; name = "games"; }
+        { key = "S"; name = gamesName; }
       ];
 
       workspaceBinds =

@@ -67,13 +67,22 @@ have to be remembered. `noctalia-shell.nix` defines a named `[widget.plugin-<nam
 per plugin (`type = "<author>/<plugin>:<entry>"`) and lists it in the bar:
 indicators and buttons after the tray (left to right: tailnet, Proton VPN, ports,
 nix-status, then screen-toolkit, emoji, calculator, LocalSend, niri-displays),
-`system-monitor` and `special-workspaces` right after the workspaces widget (the
-right group is the crowded one on the second monitor), and a plain search button
+`special-workspaces` and then `system-monitor` right after the workspaces widget
+(the right group is the crowded one on the second monitor), and a plain search button
 for nix-search (it has no widget of its own; it opens the launcher on `/nix `).
 `file-search`, `settings-to-nix` and `systemd` are left out: the systemd widget
 watches one unit and shows an empty "no unit set" circle until it is given one
 (middle-click it, or add one instance per unit in Settings → Bar), so only the
 launcher `/svc` is used.
+
+**The games glyph.** The special-workspaces widget labels each chip with the
+Hyprland workspace's name and has no icon setting, so the games special workspace
+is itself named with the Nerd Font glyph nf-md-controller_classic (U+F0B82,
+`gamesName` in `desktop/hyprland.nix`; niri keeps its `games` workspace). The
+glyph's size is the widget's `font_size`, set in `widgetSettings` in
+`noctalia-shell.nix`; raise or lower it if it looks off next to the workspace
+numbers. A workspace's name is also what `hyprctl` and window rules see
+(`special:<glyph>`), so type it by copying `gamesName`.
 
 A host picks how many with `noctalia.barWidgets` in `modules/hosts/<HOST>/home.nix`:
 `"all"` (default), `"status"` (only the live indicators: tailnet, VPN, ports,

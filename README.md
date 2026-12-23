@@ -200,7 +200,7 @@ matches the rest of the config out of the box.
   sessions and panels through `noctalia`, and `Super+/` opens the keybind
   cheatsheet. Screenshots are `Alt+S` / `Alt+Shift+S` (full screen / region) and
   `Alt+Tab` is the window switcher, bound in the window manager. `Super+S` toggles
-  the special `games` workspace, where Steam games are sent.
+  the special games workspace (named with a controller glyph so the Noctalia bar shows an icon), where Steam games are sent.
 - **Zen Browser** (twilight) — managed profiles with pinned tabs *per workspace*
   (`Entertainment`, `Nix`, `Browsing`), container isolation, ublock-origin /
   Proton Pass / Dark Reader / Stylus, and the webstyling stack above.
