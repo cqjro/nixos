@@ -182,7 +182,10 @@ GitHub (`cqjro/nixos`, `master`) is the hub between machines; full procedure in
   **Only THEOCIDE builds other hosts; every other machine builds only itself.
   On MENTICIDE (or REGICIDE) never run `./rebuild.sh build` or `nix build` for
   another host: a THEOCIDE build filled MENTICIDE's disk.** Use
-  `./rebuild.sh eval HOST` there (`rebuild.sh` refuses the build).
+  `./rebuild.sh eval HOST` there (`rebuild.sh` refuses the build), and when the
+  change needs a real build, push the branch and delegate the build to a
+  THEOCIDE thread (queued if THEOCIDE is off); see
+  [workflow.md](docs/agents/workflow.md#delegating-a-theocide-build-from-another-machine).
   Remote hosts are never switched or test-activated by agents (a remote activation needs a
   terminal for the sudo password). The MENTICIDE clone is `t3code`-owned and
   agent-writable, so it is never the source of a privileged switch.
@@ -217,9 +220,15 @@ thread could have done itself.
   and TODO updates, is done now, in the same turn, in dependency order. Do not ask "want me to run check?" and do
   not list it as a **You** step. A failing check or build you can fix is fixed
   and re-run, not reported.
+- **Another machine is not a stop.** A build or check only THEOCIDE may run
+  is delegated to a THEOCIDE thread over the linked environment and its
+  result collected; if THEOCIDE is offline the delegation is queued until it
+  is reachable. Procedure:
+  [workflow.md](docs/agents/workflow.md#delegating-a-theocide-build-from-another-machine).
+  Never hand the human a build command, and never list it as a **You** step.
 - **Stop only for one of three things**, and say which: (1) a step only the
-  human can do (activation/sudo, an approval card such as `push`, another
-  machine, a secret, firmware, "merge it"); (2) a real decision, with a recommendation, that
+  human can do (activation/sudo, an approval card such as `push`, a secret,
+  firmware, "merge it"); (2) a real decision, with a recommendation, that
   defaults and the docs do not settle; (3) a hard blocker (a sandbox limit, a
   missing file, a failure you tried to fix and cannot), with what you tried and
   the exact error.

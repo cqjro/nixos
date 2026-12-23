@@ -1052,7 +1052,7 @@ from the connections list.
 The repo is one project on both servers: MENTICIDE has its own clone (owned by
 `t3code` in `/var/lib/t3code`) and MENTICIDE builds were tested from it, so a
 thread started on the MENTICIDE environment can edit, check, evaluate and build
-MENTICIDE like one on THEOCIDE (every other host is eval-only there: only THEOCIDE builds other hosts). T3 does not move
+MENTICIDE like one on THEOCIDE (every other host is eval-only there: only THEOCIDE builds other hosts, so the thread pushes the branch and delegates that build to a THEOCIDE thread itself, queued until THEOCIDE is reachable if it is off; the human is only asked for sudo/activation). T3 does not move
 code between machines: GitHub is the hub, a thread stays on the server that runs
 it, and a branch lives on one machine at a time (push, then fetch on the other).
 
