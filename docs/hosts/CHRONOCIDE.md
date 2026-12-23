@@ -184,7 +184,8 @@ does not exist until the `wl` driver is built into the installed system.
 - [ ] Bluetooth and audio work; Noctalia's network, battery and power-profile
       widgets show real data; the lock screen appears before sleep.
 - [ ] `Super+T, T` opens ghostty; `Super+O` then `Z` / `F` / `V` / `N` / `P` /
-      `T` start or focus Zen / Nemo / Vesktop / Obsidian / Proton Mail / T3 Code.
+      `T` / `H` start or focus Zen / Nemo / Vesktop / Obsidian / Proton Mail /
+      T3 Code / TubeHaus.
 - [ ] `niri msg outputs` shows `eDP-1` at 1366x768 scale 1; tap-to-click and
       natural scroll work.
 
