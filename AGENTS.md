@@ -83,7 +83,7 @@ modules/
   home-manager/    # user config: ai-tools/, apps/, desktop/, keyboard/, languages/, terminal/
   scripts/         # helper shell/python scripts
   server/          # MENTICIDE services (actual-budget, linkwarden, tailscale, …)
-  system/          # games, minecraft, waydroid, ios-sideloading, tether, vpn, manifest, rss-sources, t2-firmware, …
+  system/          # games, minecraft, waydroid, ios-sideloading, tether, manifest, rss-sources, t2-firmware, …
   theme/           # stylix scheme + openrgb + webstyling/ + discord-theme
   _archive/        # retired modules — prefer archiving here over deleting
 ```
