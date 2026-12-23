@@ -71,7 +71,7 @@ LocalSend, niri-displays), `special-workspaces` next to the workspaces widget, a
 a plain search button for nix-search (it has no widget of its own; it opens the
 launcher on `/nix `). `file-search` and `settings-to-nix` are left out.
 
-A host picks how many with `noctalia.barWidgets` in `hosts/<HOST>/home.nix`:
+A host picks how many with `noctalia.barWidgets` in `modules/hosts/<HOST>/home.nix`:
 `"all"` (default), `"status"` (only the live indicators: tailnet, VPN, ports,
 nix-status, systemd, system-monitor; CHRONOCIDE) or `"none"`. A plugin turned off
 for the host never gets a widget.
