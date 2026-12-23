@@ -21,9 +21,8 @@ in
 			hyprcursor # better cursors
 			rosePineHyprcursor # cursor theme
 
-			# utils
-			networkmanagerapplet
-			blueman
+			# utils (Noctalia's network and bluetooth widgets replace the nm-applet and
+			# blueman tray icons; `nmcli` and `bluetoothctl` cover the rest)
 			playerctl
 			brightnessctl
 			bluez

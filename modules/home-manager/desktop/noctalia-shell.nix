@@ -42,14 +42,16 @@ let
 	# gets only the indicators (the 4 GB CHRONOCIDE).
 	# No bar widget: nightwatch75/file-search (already placed in the GUI),
 	# dmopp/settings-to-nix (control-center shortcut only), knyrps/nix-search
-	# (launcher only; a plain button is added below).
+	# (launcher only; a plain button is added below), srounce/systemd (its widget
+	# watches one unit and shows an empty "no unit set" circle until it is given
+	# one; the launcher /svc is the useful part).
 	barWidgets = {
 		"mindnbytes/nix-status" = { entry = "status"; status = true; };
 		"alexander/screen-toolkit" = { entry = "widget"; status = false; };
-		"srounce/systemd" = { entry = "unit-status"; status = true; };
 		"jamesfeeder/special-workspaces" = { entry = "special-workspaces"; status = false; start = true; };
 		"mera/localsend" = { entry = "widget"; status = false; };
-		"tmelik/system-monitor" = { entry = "summary"; status = true; };
+		# Left group, next to the workspaces: the right group is the crowded one.
+		"tmelik/system-monitor" = { entry = "summary"; status = true; start = true; };
 		"liamwh/emoji-picker" = { entry = "widget"; status = false; };
 		"samuelskovbakke/calculator-plus" = { entry = "widget"; status = false; };
 		"rxtsel/portctl" = { entry = "indicator"; status = true; };
@@ -59,27 +61,27 @@ let
 	};
 
 	# Left to right on the bar: live indicators first, then the buttons that open
-	# something. A plugin with `start = true` goes next to the workspaces instead.
-	# Must list every key of barWidgets (asserted below).
+	# something. A plugin with `start = true` goes after the workspaces instead
+	# (in the order listed last here). Must list every key of barWidgets (asserted
+	# below).
 	barOrder = [
 		"rylos/tailnet"
 		"riversyx/noctaproton-vpn"
 		"rxtsel/portctl"
 		"mindnbytes/nix-status"
-		"srounce/systemd"
-		"tmelik/system-monitor"
 		"alexander/screen-toolkit"
 		"liamwh/emoji-picker"
 		"samuelskovbakke/calculator-plus"
 		"mera/localsend"
 		"raycursive/niri-displays"
+		"tmelik/system-monitor"
 		"jamesfeeder/special-workspaces"
 	];
 
 	# Noctalia's own defaults for `[bar.*] start` and `end` (src/config/config_types.h
 	# at the locked rev). Setting either replaces the list, so they are restated
-	# here with the plugin widgets inserted: after `workspaces`, and after the
-	# tray. center stays default.
+	# here with the plugin widgets inserted: after `workspaces` (system-monitor,
+	# special-workspaces), and after the tray (the rest). center stays default.
 	defaultStart = [ "launcher" "wallpaper" "workspaces" ];
 	defaultEndBefore = [ "media" "tray" ];
 	defaultEndAfter = [
@@ -193,7 +195,7 @@ in
 			description = ''
 				Which enabled plugins get a Noctalia bar widget on this host: `all`,
 				`status` (only live indicators: tailnet, VPN, ports, nix-status,
-				system-monitor, systemd) or `none`. Only takes effect while Noctalia's
+				system-monitor) or `none`. Only takes effect while Noctalia's
 				GUI has no saved bar layout of its own (see docs/hosts/noctalia-plugins.md).
 			'';
 		};
@@ -224,7 +226,7 @@ in
 					bar.default.monitor."DP-3" = {
 						scale = 1.3;
 					};
-					# Plugin widgets, right after the tray (see barWidgets above).
+					# Plugin widgets: after the workspaces and after the tray (see barWidgets above).
 					bar.default.start = lib.mkIf (startNames != [ ]) (defaultStart ++ startNames);
 					bar.default.end = lib.mkIf (endNames != [ ])
 						(defaultEndBefore ++ endNames ++ defaultEndAfter);

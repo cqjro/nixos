@@ -66,14 +66,18 @@ Every enabled plugin that ships a bar widget gets one on the bar, so it does not
 have to be remembered. `noctalia-shell.nix` defines a named `[widget.plugin-<name>]`
 per plugin (`type = "<author>/<plugin>:<entry>"`) and lists it in the bar:
 indicators and buttons after the tray (left to right: tailnet, Proton VPN, ports,
-nix-status, systemd, system-monitor, then screen-toolkit, emoji, calculator,
-LocalSend, niri-displays), `special-workspaces` next to the workspaces widget, and
-a plain search button for nix-search (it has no widget of its own; it opens the
-launcher on `/nix `). `file-search` and `settings-to-nix` are left out.
+nix-status, then screen-toolkit, emoji, calculator, LocalSend, niri-displays),
+`system-monitor` and `special-workspaces` right after the workspaces widget (the
+right group is the crowded one on the second monitor), and a plain search button
+for nix-search (it has no widget of its own; it opens the launcher on `/nix `).
+`file-search`, `settings-to-nix` and `systemd` are left out: the systemd widget
+watches one unit and shows an empty "no unit set" circle until it is given one
+(middle-click it, or add one instance per unit in Settings → Bar), so only the
+launcher `/svc` is used.
 
 A host picks how many with `noctalia.barWidgets` in `modules/hosts/<HOST>/home.nix`:
 `"all"` (default), `"status"` (only the live indicators: tailnet, VPN, ports,
-nix-status, systemd, system-monitor; CHRONOCIDE) or `"none"`. A plugin turned off
+nix-status, system-monitor; CHRONOCIDE) or `"none"`. A plugin turned off
 for the host never gets a widget.
 
 **The GUI wins.** Noctalia's Settings window saves its own layout to
