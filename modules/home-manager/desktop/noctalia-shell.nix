@@ -35,6 +35,58 @@ let
 		"raycursive/niri-displays".default = false;
 	};
 
+	# The bar widget each plugin ships (the `id` of its `[[widget]]` entry in
+	# plugin.toml), so the plugin shows up in the bar and is not forgotten.
+	# `status` marks a live indicator (a count, a state); the rest are buttons
+	# that open something. A host that sets `noctalia.barWidgets = "status"`
+	# gets only the indicators (the 4 GB CHRONOCIDE).
+	# No bar widget: nightwatch75/file-search (already placed in the GUI),
+	# dmopp/settings-to-nix (control-center shortcut only), knyrps/nix-search
+	# (launcher only; a plain button is added below).
+	barWidgets = {
+		"mindnbytes/nix-status" = { entry = "status"; status = true; };
+		"alexander/screen-toolkit" = { entry = "widget"; status = false; };
+		"srounce/systemd" = { entry = "unit-status"; status = true; };
+		"jamesfeeder/special-workspaces" = { entry = "special-workspaces"; status = false; start = true; };
+		"mera/localsend" = { entry = "widget"; status = false; };
+		"tmelik/system-monitor" = { entry = "summary"; status = true; };
+		"liamwh/emoji-picker" = { entry = "widget"; status = false; };
+		"samuelskovbakke/calculator-plus" = { entry = "widget"; status = false; };
+		"rxtsel/portctl" = { entry = "indicator"; status = true; };
+		"rylos/tailnet" = { entry = "bar"; status = true; };
+		"riversyx/noctaproton-vpn" = { entry = "bar"; status = true; };
+		"raycursive/niri-displays" = { entry = "bar"; status = false; };
+	};
+
+	# Left to right on the bar: live indicators first, then the buttons that open
+	# something. A plugin with `start = true` goes next to the workspaces instead.
+	# Must list every key of barWidgets (asserted below).
+	barOrder = [
+		"rylos/tailnet"
+		"riversyx/noctaproton-vpn"
+		"rxtsel/portctl"
+		"mindnbytes/nix-status"
+		"srounce/systemd"
+		"tmelik/system-monitor"
+		"alexander/screen-toolkit"
+		"liamwh/emoji-picker"
+		"samuelskovbakke/calculator-plus"
+		"mera/localsend"
+		"raycursive/niri-displays"
+		"jamesfeeder/special-workspaces"
+	];
+
+	# Noctalia's own defaults for `[bar.*] start` and `end` (src/config/config_types.h
+	# at the locked rev). Setting either replaces the list, so they are restated
+	# here with the plugin widgets inserted: after `workspaces`, and after the
+	# tray. center stays default.
+	defaultStart = [ "launcher" "wallpaper" "workspaces" ];
+	defaultEndBefore = [ "media" "tray" ];
+	defaultEndAfter = [
+		"notifications" "clipboard" "network" "bluetooth" "volume" "brightness"
+		"battery" "control-center" "session"
+	];
+
 	# Binaries each plugin shells out to, installed with the plugin so a host
 	# that disables it does not carry them. The plugin manifests list these.
 	packagesFor = pkgs: with pkgs; {
@@ -100,6 +152,32 @@ in
 			};
 		};
 		activeSettings = lib.filterAttrs (id: _: cfg.${id} or false) pluginSettings;
+
+		# Bar widgets: one named `[widget.plugin-<name>]` instance per enabled
+		# plugin that has one, then listed in the bar's `end`.
+		mode = config.noctalia.barWidgets;
+		shown = id: cfg.${id} && (mode == "all" || (mode == "status" && barWidgets.${id}.status));
+		barIds = lib.filter shown barOrder;
+		startIds = lib.filter (id: barWidgets.${id}.start or false) barIds;
+		endIds = lib.filter (id: !(barWidgets.${id}.start or false)) barIds;
+		nameOf = id: "plugin-" + lib.last (lib.splitString "/" id);
+		# nix-search is launcher-only, so give it a plain button that opens the
+		# launcher on `/nix ` (the same call the Super+R X bind makes).
+		nixSearchButton = cfg."knyrps/nix-search" && mode == "all";
+		startNames = map nameOf startIds;
+		endNames = (map nameOf endIds) ++ lib.optional nixSearchButton "plugin-nix-search";
+		widgetDefs =
+			lib.listToAttrs (map (id: lib.nameValuePair (nameOf id) {
+				type = "${id}:${barWidgets.${id}.entry}";
+			}) barIds)
+			// lib.optionalAttrs nixSearchButton {
+				plugin-nix-search = {
+					type = "custom_button";
+					glyph = "search";
+					tooltip = "Search nixpkgs, NixOS and Home Manager options";
+					actions.left = "exec noctalia msg panel-toggle launcher '/nix '";
+				};
+			};
 	in {
 		imports = [ noctaliaHm ];
 
@@ -109,11 +187,27 @@ in
 			description = "Run the Noctalia plugin ${id} on this host (also installs its dependencies).";
 		}) registry;
 
+		options.noctalia.barWidgets = lib.mkOption {
+			type = lib.types.enum [ "all" "status" "none" ];
+			default = "all";
+			description = ''
+				Which enabled plugins get a Noctalia bar widget on this host: `all`,
+				`status` (only live indicators: tailnet, VPN, ports, nix-status,
+				system-monitor, systemd) or `none`. Only takes effect while Noctalia's
+				GUI has no saved bar layout of its own (see docs/hosts/noctalia-plugins.md).
+			'';
+		};
+
 		config = {
 			# The unit follows graphical-session.target, which Plasma / Plasma
 			# Bigscreen also reach; keep Noctalia's bar and wallpaper out of KDE
 			# sessions. Negated so Hyprland still starts it if the variable is missing.
 			systemd.user.services.noctalia.Unit.ConditionEnvironment = "!XDG_CURRENT_DESKTOP=KDE";
+
+			assertions = [{
+				assertion = lib.sort (a: b: a < b) barOrder == lib.attrNames barWidgets;
+				message = "noctalia-shell.nix: barOrder must list exactly the keys of barWidgets.";
+			}];
 
 			home.packages = lib.concatMap (id: (packagesFor pkgs).${id}) enabledIds;
 
@@ -130,14 +224,20 @@ in
 					bar.default.monitor."DP-3" = {
 						scale = 1.3;
 					};
+					# Plugin widgets, right after the tray (see barWidgets above).
+					bar.default.start = lib.mkIf (startNames != [ ]) (defaultStart ++ startNames);
+					bar.default.end = lib.mkIf (endNames != [ ])
+						(defaultEndBefore ++ endNames ++ defaultEndAfter);
+					widget = widgetDefs // {
+						# Global clock widget config - applies to all monitors
+						clock.format = "{:%-I:%M:%S %p}";
+					};
 
 					# wallpapers = [
 					# 	"/home/cairo/.nixos/modules/desktop/wallpapers/blend-in.jpeg"
 					# ];
 
 					colorSchemes.useWallpaperColors = false;
-					# Global clock widget config - applies to all monitors
-					widget.clock.format = "{:%-I:%M:%S %p}";
 				};
 			};
 		};

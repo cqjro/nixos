@@ -60,6 +60,36 @@ Placing a plugin's **bar widget** is still done in the Noctalia settings (Bar �
 widgets), or `bar.*` in `programs.noctalia.settings`; enabling a plugin only
 makes its entries available.
 
+## Bar widgets
+
+Every enabled plugin that ships a bar widget gets one on the bar, so it does not
+have to be remembered. `noctalia-shell.nix` defines a named `[widget.plugin-<name>]`
+per plugin (`type = "<author>/<plugin>:<entry>"`) and lists it in the bar:
+indicators and buttons after the tray (left to right: tailnet, Proton VPN, ports,
+nix-status, systemd, system-monitor, then screen-toolkit, emoji, calculator,
+LocalSend, niri-displays), `special-workspaces` next to the workspaces widget, and
+a plain search button for nix-search (it has no widget of its own; it opens the
+launcher on `/nix `). `file-search` and `settings-to-nix` are left out.
+
+A host picks how many with `noctalia.barWidgets` in `hosts/<HOST>/home.nix`:
+`"all"` (default), `"status"` (only the live indicators: tailnet, VPN, ports,
+nix-status, systemd, system-monitor; CHRONOCIDE) or `"none"`. A plugin turned off
+for the host never gets a widget.
+
+**The GUI wins.** Noctalia's Settings window saves its own layout to
+`~/.local/state/noctalia/settings.toml`, and that file overrides `config.toml`.
+If a bar layout was ever saved there on a machine, the `start` and `end` lists
+from Nix are ignored on it (the widget definitions still apply). Then add the
+widgets once in Settings → Bar → Add widget (they are listed as
+`<author>/<plugin>:<entry>`) and keep them with the `settings-to-nix` export, or
+remove the saved `bar` lists from that file.
+
+Setting `end` replaces Noctalia's default list, so `noctalia-shell.nix` restates
+it (media, tray, notifications, clipboard, network, bluetooth, volume, brightness,
+battery, control-center, session). If a Noctalia bump changes the default list,
+update `defaultStart`, `defaultEndBefore` and `defaultEndAfter` to match
+(`src/config/config_types.h` upstream).
+
 ## Things that need a machine or a human
 
 - **LocalSend** needs TCP and UDP 53317 open: set in THEOCIDE's and REGICIDE's

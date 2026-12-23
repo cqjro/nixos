@@ -74,6 +74,9 @@
 			"knyrps/nix-search" = false; # daily nixpkgs index refresh
 			"mera/localsend" = false; # python daemon plus an open port; no firewall rule on this host
 		};
+		# Small screen: bar widgets only for live indicators (ports, system monitor,
+		# systemd); the buttons stay on their keys.
+		noctalia.barWidgets = "status";
 
 		programs.noctalia.settings = {
 			# Noctalia has a built-in polkit agent; niri starts none.
