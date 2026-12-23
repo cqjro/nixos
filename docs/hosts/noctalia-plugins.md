@@ -66,16 +66,23 @@ makes its entries available.
   `machine.nix`. Close the official LocalSend app first, it uses the same port.
 - **Tailscale panel** runs `tailscale up|down|set` as the desktop user:
   THEOCIDE sets `services.tailscale.extraSetFlags = [ "--operator=cairo" ]`.
+  That runs `tailscale set --operator=cairo` from the oneshot unit
+  `tailscaled-set`. A `test` activation installs the unit but does not start
+  it (seen on THEOCIDE): start it once with `sudo systemctl start
+  tailscaled-set.service`, or reboot. `tailscale debug prefs | grep -i operator`
+  then shows `"OperatorUser": "cairo"`.
 - **Recording** (screen-toolkit): it uses `gpu-screen-recorder`. If a recording
   fails with a permissions error on a KMS capture, the NixOS side needs
   `programs.gpu-screen-recorder.enable`; not added yet, test it first.
 - **Launcher with a prefilled query** (`Super+R X`, `Super+R Y`) passes the
   query as a second argument to `panel-toggle launcher`. Noctalia documents this
-  for built-in providers (`"/wall"`); that it works for plugin providers is
-  inferred. If it does not, bind `panel-toggle launcher` and type `/nix `.
+  for built-in providers (`"/wall"`); it was confirmed to open prefilled for
+  the plugin providers on THEOCIDE. If a plugin update breaks it, bind
+  `panel-toggle launcher` and type `/nix `.
 - **PATH:** the plugin binaries are installed with `home.packages` and found
-  through the user manager's PATH (`/etc/profiles/per-user/cairo/bin`). If a
-  plugin reports a missing binary after a switch, log out and in once.
+  through the user manager's PATH (`/etc/profiles/per-user/cairo/bin`, confirmed
+  on THEOCIDE with `systemctl --user show-environment`). If a plugin reports a
+  missing binary after a switch, log out and in once.
 - **Proton VPN** (`riversyx/noctaproton-vpn`): run `protonvpn signin` once in a
   terminal (interactive; never paste credentials into an agent thread). It
   drives `protonvpn` and NetworkManager, so connect, disconnect, status and the
