@@ -75,7 +75,7 @@ modules/
 │   └── terminal/      #   zsh, ghostty, nvim, starship, yazi, btop, nom, ...
 ├── scripts/           # Helper scripts (window focus, pip move, keybind cheatsheet, theme-shots)
 ├── server/            # MENTICIDE services: paperless, beszel, glance, homepage, actual-budget, linkwarden, miniflux, reactflux, tubehaus, cloudflared, tailscale, youtube
-├── system/            # System-level config: games, minecraft, bigscreen, waydroid, ios-sideloading, tether, flatpak, rss-sources, vpn...
+├── system/            # System-level config: games, minecraft, bigscreen, waydroid, ios-sideloading, tether, flatpak, rss-sources...
 └── theme/             # Everything color-related
     └── webstyling/    #   Per-site CSS themes for the browser
 ```
@@ -241,7 +241,7 @@ matches the rest of the config out of the box.
   Limits and the first-start steps are in [TubeHaus](#tubehaus).
 - **System niceties** — Opt-in experimental features, auto-optimised store,
   Flatpak support, Minecraft + game launchers, Waydroid, iOS sideloading
-  toolchain, `mtkclient`/`rockbox-utility` gadget firmware "doodads", VPN, and
+  toolchain, `mtkclient`/`rockbox-utility` gadget firmware "doodads", and
   printing.
 - **Tether** — iPhone ↔ Linux bridge on the desktop hosts (THEOCIDE and
   REGICIDE): notification mirroring (ANCS), SMS/iMessage + contacts

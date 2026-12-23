@@ -33,7 +33,7 @@ binary caches if you ever push a closure. What was checked:
 | `builtins.readFile` of a secret | None. Uses are `neovim.nix:14` (Lua config), `rss-sources.nix:59` (public feed list), `actual-budget-tweaks.nix:217` (the ABT shim). |
 | `builtins.getEnv`, `--impure` secret reads | None in modules. `--impure` exists for the firmware paths (thread 2 is replacing that). **The flag itself is the standing risk:** an edited module could `builtins.readFile ~/.config/gh/hosts.yml` and bake it into a derivation. Review diffs before `build`/`switch`, and prefer a pure eval where possible. |
 | Values interpolated into units | `Environment = [...]` entries (`actual-budget-tweaks.nix:250`, `t3code.nix:57`) carry ports, paths and the `GIT_CONFIG_*` credential-helper wiring only; no token. |
-| `environment.etc` | `t3code.nix:82` (managed Claude settings, no secrets), `vpn.nix:14` (OpenSSL config), `rss-sources.nix:80` (OPML of public feeds). |
+| `environment.etc` | `t3code.nix:82` (managed Claude settings, no secrets), `rss-sources.nix:80` (OPML of public feeds). |
 | Secrets as file paths | `glance.nix:26`, `beszel.nix:56`, `miniflux.nix:25`, `paperless.nix:31`, `linkwarden.nix:23-25`, `cloudflared` `credentialsFile` ×8. The path string is in the store, the content is not. This is the right pattern. |
 | Secrets in flake inputs / URLs | None. `flake.lock` holds public pins only. |
 
