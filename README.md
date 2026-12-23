@@ -190,6 +190,9 @@ matches the rest of the config out of the box.
   rules; see [docs/hosts/niri.md](docs/hosts/niri.md).
 - **noctalia** — a full shell bar/panel system (dock, control centre, media
   OSD, widgets, clipboard, session control) controlled through the CLI.
+  Community plugins (screen toolkit, nix-status, LocalSend, emoji picker, …) are
+  chosen **per host** with `noctalia.plugins."<id>"` options, which also install
+  each plugin's binaries; see [docs/hosts/noctalia-plugins.md](docs/hosts/noctalia-plugins.md).
 - **Walker** — GTK launcher (Rofi-style) with a fully stylix-themed stylesheet.
 - **xremap** — Caps↔Esc/Super remap plus an extensive layered keymap:
   `Super+O` focuses-or-launches your apps (T3 Code, nvim, browser, mail,
@@ -197,7 +200,7 @@ matches the rest of the config out of the box.
   sessions and panels through `noctalia`, and `Super+/` opens the keybind
   cheatsheet. Screenshots are `Alt+S` / `Alt+Shift+S` (full screen / region) and
   `Alt+Tab` is the window switcher, bound in the window manager. `Super+S` toggles
-  the special `games` workspace, where Steam games are sent.
+  the special games workspace (named with a controller glyph so the Noctalia bar shows an icon), where Steam games are sent.
 - **Zen Browser** (twilight) — managed profiles with pinned tabs *per workspace*
   (`Entertainment`, `Nix`, `Browsing`), container isolation, ublock-origin /
   Proton Pass / Dark Reader / Stylus, and the webstyling stack above.

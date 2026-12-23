@@ -209,6 +209,24 @@ repeated as proposals.
       cut-over, move `modules/home-manager/apps/discord/nixcord.nix` to Phoenix
       and re-map the `quickCss` theme (it targets Electron CSS) — **5/10**
 
+- [ ] **Ollama and local models** — run [Ollama](https://ollama.com) so local
+      models can back the services that take an OpenAI-compatible endpoint
+      (opencode first; later anything else that can point at
+      `http://127.0.0.1:11434`) — **5/10** (the module is one line; the real
+      work is picking the host, since THEOCIDE has the NVIDIA GPU and the
+      laptops do not, plus which models fit in VRAM and where they are stored)
+  - [ ] Decide where it runs: THEOCIDE (`services.ollama` with CUDA
+        acceleration) versus MENTICIDE (CPU only, always on, reachable over
+        the tailnet)
+  - [ ] Point opencode at it as a provider
+        (`modules/home-manager/terminal/opencode.nix`)
+  - [ ] Noctalia plugin
+        [`marccvictoria/llamanager`](https://github.com/noctalia-dev/community-plugins/tree/main/llamanager)
+        (bar widget, `/ll` launcher, panel to run, create and remove models;
+        needs the `ollama` binary and the daemon on `127.0.0.1:11434`). Add it
+        to the registry in `modules/home-manager/desktop/noctalia-shell.nix`
+        (default off) and enable it only on the host that runs Ollama
+
 ## Server (MENTICIDE)
 
 - [ ] **Immich** — self-hosted photos and videos (replacement/supplement for
