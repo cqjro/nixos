@@ -45,7 +45,7 @@
 						super-o = {
 							remap = {
 # Terminal apps
-								t.launch = ["systemd-run" "--user" "--scope" "--collect" "--" "bash" "${../../scripts/focus-window.sh}" "--by" "class" "t3code-desktop" "t3code" "1"]; # Focus or launch T3 Code (terminal: Super+T, T)
+								t.launch = ["systemd-run" "--user" "--scope" "--collect" "--" "bash" "${../../scripts/focus-window.sh}" "--by" "class" "t3code-desktop" "t3code" ""]; # Focus or launch T3 Code (terminal: Super+T, T)
 								e.launch = ["systemd-run" "--user" "--scope" "--collect" "--" "bash" "${../../scripts/focus-window.sh}" "--by" "title" "ghostty -e nvim" "nvim" "1"]; # Focus or launch Neovim
 
 # Core applications
@@ -62,6 +62,7 @@
 # Gaming & Files
 								s.launch = ["systemd-run" "--user" "--scope" "--collect" "--" "bash" "${../../scripts/focus-window.sh}" "--by" "class" "steam" "steam" "8"]; # Focus or launch Steam
 								f.launch = ["systemd-run" "--user" "--scope" "--collect" "--" "bash" "${../../scripts/focus-window.sh}" "--by" "class" "nemo" "nemo" ""]; # Focus or launch Nemo file manager
+								h.launch = ["systemd-run" "--user" "--scope" "--collect" "--" "bash" "${../../scripts/focus-window.sh}" "--by" "class" "app-tubehaus-desktop-MainKt" "tubehaus" "9"]; # Focus or launch TubeHaus (YouTube client)
 							};
 						};
 
