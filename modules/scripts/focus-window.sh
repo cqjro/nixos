@@ -44,5 +44,13 @@ else
     if [[ -n "$workspaceOnStart" ]]; then
         hyprctl dispatch "hl.dsp.focus({ workspace = ${workspaceOnStart} })"
     fi
+    # The chords run through `systemd-run --user`, so the app inherits the
+    # user manager's environment, which has no DISPLAY (hyprland has
+    # systemd.enable = false). X11-only apps (TubeHaus, Steam) then start and
+    # die silently; fall back to the XWayland socket.
+    if [[ -z "$DISPLAY" ]]; then
+        xsock=$(find /tmp/.X11-unix -maxdepth 1 -name 'X[0-9]*' ! -name '*_' -printf '%f\n' 2>/dev/null | sort | head -n 1)
+        [[ -n "$xsock" ]] && export DISPLAY=":${xsock#X}"
+    fi
     ${execCommand} &
 fi
