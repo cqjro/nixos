@@ -17,8 +17,10 @@ Pieces (all in `modules/home-manager/desktop/niri.nix`):
 
 At the noctalia greeter, pick the **niri** session instead of Hyprland and log
 in. Noctalia (systemd user unit), and xremap start in either session.
-The greeter default stays `--session hyprland`
-(`modules/essentials/noctalia-greeter.nix`, a `mkDefault`).
+The greeter default stays `--session hyprland-uwsm`, the uwsm-managed Hyprland
+(`modules/essentials/noctalia-greeter.nix`, a `mkDefault`). The same file turns
+`hyprland.monitors` into the greeter's `[output]` table (layout, scales, mode,
+refresh rate) and sets a 12-hour clock like the Noctalia bar.
 
 X11-only apps (Steam) need Xwayland: niri has none built in, so the niri fragment
 installs `xwayland-satellite`, which niri starts from `$PATH` on demand and
