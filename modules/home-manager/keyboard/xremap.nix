@@ -62,7 +62,7 @@
 # Gaming & Files
 								s.launch = ["systemd-run" "--user" "--scope" "--collect" "--" "bash" "${../../scripts/focus-window.sh}" "--by" "class" "steam" "steam" "8"]; # Focus or launch Steam
 								f.launch = ["systemd-run" "--user" "--scope" "--collect" "--" "bash" "${../../scripts/focus-window.sh}" "--by" "class" "nemo" "nemo" ""]; # Focus or launch Nemo file manager
-								h.launch = ["systemd-run" "--user" "--scope" "--collect" "--" "bash" "${../../scripts/focus-window.sh}" "--by" "class" "app-tubehaus-desktop-MainKt" "tubehaus" "9"]; # Focus or launch TubeHaus (YouTube client)
+								h.launch = ["systemd-run" "--user" "--scope" "--collect" "--" "bash" "${../../scripts/focus-window.sh}" "--by" "class" "tubehaus" "app-tubehaus-desktop-MainKt" "9"]; # Focus or launch TubeHaus (YouTube client)
 							};
 						};
 
