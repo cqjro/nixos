@@ -296,7 +296,7 @@
             (mkLuaInline ''
               function()
                 hl.dispatch(hl.dsp.focus({ workspace = "${gamesWorkspace}" }))
-                hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP")
+                hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
               end
             '')
           ];
