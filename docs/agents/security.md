@@ -599,6 +599,40 @@ you record which steps prompted.**
 | 43 | `bash modules/scripts/worktree-cleanup-test.sh` (sandboxed; no switch needed: it patches a copy of the script and builds throwaway repositories under `$TMPDIR`) | `43 passed, 0 failed`: squash-merged branches are removed, and unmerged, unpushed, dirty, symlinked, redirected, wrong-origin and held-open cases are refused with nothing deleted | same |
 | 44 | after the switch, in a **Supervised** thread (then once in **Auto**) whose PR is MERGED with `--delete-branch`: `unwatch_pull_request`, then as the last shell command `/run/current-system/sw/bin/worktree-cleanup <pwd>` | no approval card and no classifier refusal; `checked: …` lines, `removed result link …`, `removed worktree …`, `deleted local branch …`, `done`. From a terminal: the path no longer exists, `git worktree list` and `git branch --list <branch>` show nothing. Record the host-side form of the sandbox placeholders and any `processes outside your own tree hold the directory` refusal (T3 itself holding the directory is the open question) | runs |
 
+Steps 41-42 (added with worktree-cleanup) were run 2026-12-25 on MENTICIDE in a
+**Supervised** thread after the switch to 175b49c (#155), from a throwaway worktree
+(`workflow/worktree-cleanup-smoke`), each case its own plain command. Step 44 is
+**pending**: it runs after this PR is merged with `--delete-branch`, as the thread's last
+shell command, and its result is added by a follow-up note.
+
+- 41: `claude-guard --self-test` printed `all passed`. Blocked by the guard with no prompt and
+  nothing run: `… /x /y`, `… "/x"`, `… --force /x` (`worktree-cleanup takes exactly one
+  argument: …`), `… /x ; id`, `timeout 60 …` and `… /x | cat` (`the schedule/theme-shots/
+  worktree-cleanup script must be one plain command: …`), and `ls -l
+  /run/current-system/sw/bin/worktree-cleanup` (same message), so, as for theme-shots, the
+  install cannot be checked with `ls`: the first real run is the check (it ran). Not run by
+  hand: `$(id)`, the backtick form, `> /tmp/x`, `FOO=1 …` (covered by the self-test).
+- 42, every refusal with nothing deleted (the worktree, branch and files were all still there):
+  `/etc` and `/var/lib/t3code/nixos` exit 2 `worktree must be exactly
+  /var/lib/t3code/.t3/worktrees/<project>/<name>`; `<worktree>/..` exit 2 `worktree path must
+  already be the real path (a symlink or '..' is refused): … is /var/lib/t3code/.t3/worktrees/nixos`;
+  `<worktree>/.log/link` (symlink to the worktree) exit 2, same message with `… is <worktree>`;
+  another thread's worktree (`…/workflow-worktree-clean-3b5349e0e442f60f`, from
+  `t3_worktree_list`) exit 2 `run it from inside the worktree (cwd is <own worktree>)`; an
+  untracked `new.txt` exit 3 `not clean: ?? new.txt`, `refused: the tree has changes or
+  untracked files that would be lost (listed above)`; a committed, unpushed change exit 3
+  `refused: HEAD <sha> has content origin/master lacks (unmerged or unpushed commits)`. Each
+  exit 3 ends with `nothing was changed; fallback for the human, from the main checkout: git
+  worktree remove --force <path>`.
+- Sandbox placeholders: while a sandboxed command runs, `git status --porcelain` in the worktree
+  lists `.bash_profile`, `.bashrc`, `.claude/{commands,hooks,launch.json,loop.md,output-styles,
+  routines,scheduled_tasks.json,settings.json,settings.local.json,workflows}`, `.gitconfig`,
+  `.gitmodules`, `.idea`, `.mcp.json`, `.profile`, `.ripgreprc`, `.vscode`, `.zprofile`, `.zshrc`
+  as `??`. The helper's `not clean` list named only `new.txt`, so it ignored them, as designed
+  (it runs unsandboxed and sees the host-side form). The host-side form was not observable from
+  the sandbox, and nothing here showed whether T3 holds the worktree directory (the
+  `processes outside your own tree hold the directory` question): only step 44 answers it.
+
 Steps 35-38 (added with theme-shots) were run 2026-11-09 in a fresh **Supervised**
 thread after the THEOCIDE switch of PR #56, Claude Code 2.1.317 (T3 version not
 recorded). The guard and argument checks all matched; the live-site part did not:
