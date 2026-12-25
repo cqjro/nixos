@@ -221,9 +221,9 @@ thread could have done itself.
   not list it as a **You** step. A failing check or build you can fix is fixed
   and re-run, not reported.
 - **Another machine is not a stop.** A build or check only THEOCIDE may run
-  is delegated to a THEOCIDE thread over the linked environment and its
-  result collected; if THEOCIDE is offline the delegation is queued until it
-  is reachable. Procedure:
+  is run by a THEOCIDE thread you launch over the linked environment
+  (`t3_thread_launch`, one `t3_thread_wait`, then collect and settle it); if
+  THEOCIDE is offline the job is queued until it is reachable. Procedure:
   [workflow.md](docs/agents/workflow.md#delegating-a-theocide-build-from-another-machine).
   Never hand the human a build command, and never list it as a **You** step.
 - **Stop only for one of three things**, and say which: (1) a step only the

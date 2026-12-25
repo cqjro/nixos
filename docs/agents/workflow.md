@@ -111,42 +111,83 @@ that still go to the human are activation/sudo
 ([above](#activating-a-system-switch-test-dry-revert)) and the push card where
 one appears.
 
+**Confirmed 2026-12-25** (first real delegation, the TubeHaus bump, PR #151):
+Auto on MENTICIDE reaches THEOCIDE through the linked environment with no
+approval card and no `capability_denied`. Everything below ran that way:
+`t3_environment_links`, `t3_project_list`, `orchestrator_capabilities`,
+`t3_thread_launch`, `t3_thread_wait`, `t3_thread_read` and `t3_thread_organize`
+with THEOCIDE's `environmentId`.
+
 1. **Push first.** `./rebuild.sh push` the branch (T3 does not move code; the
    THEOCIDE thread fetches from GitHub). Note the pushed commit SHA. Do not
-   commit to the branch on THEOCIDE: the delegate only builds and reports.
+   commit to the branch on THEOCIDE: the build thread only builds and reports.
 2. **Is THEOCIDE up?** `t3_environment_links`: the THEOCIDE entry must be
    `reachable`. If it says expired, that is a hard blocker (linking needs the
    UI); report it with the exact status. If it is not reachable, go to
    [Queueing](#queueing-while-theocide-is-offline).
-3. **Delegate.** `t3_project_list` with THEOCIDE's `environmentId` and take the
-   project whose `repositoryIdentity.canonicalKey` is `github.com/cqjro/nixos`
-   (the read works from MENTICIDE, checked 2026-12-23). Then `delegate_task`
-   with `target: {environmentId, projectId}`, `isolation: "worktree"`,
-   `mode: "async"`, `runtimeMode: "auto"` (never `full-access`) and a
-   self-contained `task`:
+3. **Launch the build thread.** `t3_project_list` with THEOCIDE's
+   `environmentId` and take the project whose
+   `repositoryIdentity.canonicalKey` is `github.com/cqjro/nixos` (the read works
+   from MENTICIDE). Then `t3_thread_launch` with `environmentId` (THEOCIDE's),
+   `projectId` (that project's), `runtimeMode: "auto"` (never `full-access`), a
+   `title` such as `THEOCIDE build check: <branch>`, a `clientRequestId` built
+   from the branch and short SHA (a lost reply is retried with the same id, so
+   it never starts a second thread), `workspaceStrategy: {type: "worktree",
+   baseRef: "origin/master", branch: "<unique name>", startFromOrigin: true}`
+   and the task below as `message`. The worktree is only a clean checkout: pick
+   a throwaway branch name (for example `t3/build-<slug>-<shortsha>`), never the
+   pushed branch's own name, and the task checks out the pushed SHA detached.
+
+   Do not use `delegate_task` for this. With a linked `environmentId` it refuses
+   `isolation: "worktree"` (observed 2026-12-25): "A task in a linked
+   environment runs in that project's checkout; isolation "worktree" is not
+   supported there. Omit isolation, or use t3_thread_launch with environmentId
+   and a worktree workspaceStrategy." Omitting `isolation` is not an option
+   either: the build would run in THEOCIDE's main `~/.nixos` checkout, which
+   must stay clean and would collect the `result` links. Nothing simpler is
+   accepted, so this is the route.
+
+   The task (`message`) is self-contained, because the thread starts without
+   this one's history, and free of secrets:
 
    > Build check for branch `<branch>` at commit `<sha>`. In your worktree run
    > `git fetch origin && git switch --detach <sha>`, then `./rebuild.sh check
-   > <hosts>` and `./rebuild.sh build <host>` for each of `<hosts>`. Make no
+   > <hosts>` and `./rebuild.sh build <host>` for each of `<hosts>`. Run `gh`
+   > and `./rebuild.sh` as plain commands (not chained or piped). Make no
    > commits, push nothing, never run `switch|test|dry|revert` or `sudo`. Reply
    > with PASS or FAIL per host, the toplevel store path, the closure-diff
-   > summary, and for a failure the exact error lines. If a T2 host's firmware
-   > is missing, report the host and stop.
+   > summary, the path of your worktree, and for a failure the exact error
+   > lines. If a T2 host's firmware is missing, report the host and stop on it;
+   > do not read or list firmware directories.
+   >
+   > When you have replied with the result, and nothing is needed from the
+   > human, settle this thread with `t3_thread_organize` (`action: settle`, no
+   > `threadId`; load the tool with ToolSearch first). If a human action is
+   > needed (for example missing firmware), do not settle; say what is needed.
 
-   Keep the task free of secrets. Then carry on with other work or end the
-   turn; the completion wakes this thread, so do not poll `task_status`.
-4. **Collect.** On the completion, read `task_status` for the summary. On
-   FAIL, fix it here, push, and delegate again (a new `delegate_task`, not a
-   message to the old one). On PASS, continue the lifecycle. List the child
-   under **Delegated** in `Path to close` until it reports.
-
-This direction (MENTICIDE → THEOCIDE) is the same machinery as the verified
-THEOCIDE → MENTICIDE route ([t3-claude.md](t3-claude.md)); the first real
-delegation should confirm that Auto on MENTICIDE may call `delegate_task` with
-another `environmentId` without a card, and the result should be recorded here.
-If it comes back `capability_denied` or asks for approval, report the exact
-text: that is a hard blocker, and the fallback is to hand the human the
-command.
+   Add any change-specific check the build alone does not prove (the TubeHaus
+   trial asked for the unpacked `.deb` layout) as one more sentence. `rebuild.sh`
+   prints a closure diff only for the host it runs on, so for the other hosts
+   expect PASS and the toplevel path, not a diff.
+4. **Wait, once.** A thread started with `t3_thread_launch` is a top-level
+   thread, not a delegated task: **its completion does not wake this thread**
+   (a `delegate_task` completion does; observed 2026-12-25). Do not poll with
+   `t3_thread_read`, `sleep` or a loop. Either make a single `t3_thread_wait`
+   with its `threadId`, THEOCIDE's `environmentId`, `untilDelegatedWorkSettled:
+   true` and a generous `timeoutMs` (the TubeHaus build, three hosts, took
+   under three minutes; a cold build takes longer), or, when the result is not
+   needed yet, end the turn and list the thread under **Waiting on**. Nothing
+   resumes an ended turn: say so, and read the child on the next turn.
+5. **Collect and tidy.** `t3_thread_read` the child with a small `limit` for
+   its final reply. On FAIL, fix it here, push, and launch a new build thread
+   (not a message to the old one). On PASS, continue the lifecycle. If the
+   child is still unsettled (it settles itself only when no human action is
+   needed), settle it: `t3_thread_organize` with its `threadId`, THEOCIDE's
+   `environmentId` and `action: settle`. The thread's worktree and its `result`
+   links stay on THEOCIDE until the human removes them ([AGENTS.md
+   gotcha](../../AGENTS.md#gotchas), build `result` links pin whole closures):
+   give the path the child reported in the final `Path to close`, as a
+   **You** step.
 
 #### Queueing while THEOCIDE is offline
 
@@ -158,11 +199,13 @@ polls for THEOCIDE:
    everyMs: 1800000}` (30 min), `bindToCurrentThread: true` (the result lands
    back in this thread), `title: "Queued THEOCIDE build: <branch>"`, and a
    prompt that is the whole job, since each run starts without this turn's
-   context: the branch, the pinned commit SHA, the hosts, the step 3 task text,
-   and these rules:
+   context: the branch, the pinned commit SHA, the hosts, the step 3 task text
+   and launch shape (with a fixed `clientRequestId`, so a run that is cut off
+   and repeated cannot start a second build thread), and these rules:
    - Call `t3_environment_links` first. If THEOCIDE is not `reachable`, answer
      with one line ("THEOCIDE still offline") and stop; do nothing else.
-   - If it is reachable, do steps 3-4 above, then delete this scheduled task
+   - If it is reachable, do steps 3-5 above (launch, one `t3_thread_wait`,
+     collect and settle the child), then delete this scheduled task
      (`delete_scheduled_task`) so it never fires again.
    - If the task has existed for 48 hours (compare its creation time),
      delete it and tell the human THEOCIDE never came up.
@@ -176,8 +219,10 @@ polls for THEOCIDE:
    shorten the interval below 30 minutes, and queue one task per branch, not
    per host.
 
-Not yet exercised end to end: confirm on first use that an interval run posts
-into the bound thread and wakes it, then record the date here.
+The scheduled-task variant is still untested end to end (the 2026-12-25 trial
+found THEOCIDE reachable, so nothing was queued). On first use confirm that a
+run can call `t3_thread_launch` and `t3_thread_wait` against THEOCIDE, that the
+result posts into the bound thread, then record the date here.
 
 ## Checkouts
 
@@ -232,7 +277,8 @@ into the bound thread and wakes it, then record the date here.
     `gh pr merge <N> --squash --delete-branch`; approving that permission card
     in T3 **is** the approval (PRs are authored with the human's own token, so
     GitHub's self-approval is unavailable). The squash commit's subject is the
-    PR title plus `(#N)`.
+    PR title plus `(#N)`. Once the PR is MERGED, the merging thread removes its
+    own worktree without asking ([After a merge](#after-a-merge-clean-up-your-own-worktree)).
 11. **Switch** the affected hosts from merged master (human-approved):
     on the host, in `~/.nixos`: `./rebuild.sh switch HOST` (it fetches and
     fast-forwards `master` first, and refuses if `master` has diverged or the
@@ -336,5 +382,43 @@ Then recommend one of:
   merge or a reboot.
 - **Archive** — the work was abandoned or superseded (say by what).
 
-After a merge, also suggest removing the thread's worktree once nothing else
-uses the branch.
+### After a merge: clean up your own worktree
+
+Removing the worktree is not an optional prompt: the thread that ran `gh pr
+merge --delete-branch` removes its own worktree and local branch, without
+asking, as soon as the PR is MERGED. In this order:
+
+1. `gh pr view <N> --json state,headRefOid`: `state` is `MERGED` and
+   `headRefOid` equals `git rev-parse HEAD` (the whole branch is in the merge;
+   the remote branch is already deleted), and `git status` shows no changes
+   (ignore the sandbox `/dev/null` placeholders, which are never staged).
+2. Delete the `result*` symlinks in the worktree (they are GC roots).
+3. `unwatch_pull_request`.
+4. Remove the worktree and the branch with the plain commands the guard's
+   rules match: `git worktree remove --force <path>`, then `git branch -D
+   <branch>`. The main checkout is hidden from the sandbox and the first
+   command deletes the shell's own directory, so if the second finds no
+   repository, that is the block to report, not something to route around.
+   Say what was removed.
+
+Only the thread's own worktree and branch, never another thread's. The guard
+asks on `worktree remove` and `branch -D` ([security.md](security.md)): the
+classifier answers in Auto, a card appears in Supervised. The sandbox makes
+`.git/worktrees` writable only for the session's own worktrees, which is what
+this needs. **Untested:** a thread cannot try its own removal before its PR
+merges, so the first merge after 2026-12-25 records here whether it works.
+
+If a step is blocked, say exactly which restriction and error, stop, and give
+the human the one command (`git worktree remove --force <path> && git branch -D
+<branch>`, from the main checkout); this is the only case where cleanup goes to
+the human. Do not get around a block with `rm -rf` or a wrapper. A THEOCIDE
+build thread's worktree is on another machine: its parent settles it and
+reports the path ([step 5 above](#delegating-a-theocide-build-from-another-machine)).
+
+> **Proposal, not applied** (a policy change is human-approved and Supervised):
+> if the route above is blocked, add a store-path helper `worktree-cleanup`
+> (like `theme-shots`, [security.md](security.md)) to the allowed commands. It
+> takes no arguments and acts only on the caller's own worktree, refusing
+> unless the PR is MERGED, `HEAD` is the PR head and the tree is clean; it
+> removes the `result*` links, the worktree and the branch. It needs the same
+> argument-surface review and a smoke-test row as `theme-shots`.
