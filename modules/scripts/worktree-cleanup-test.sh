@@ -164,7 +164,7 @@ expect "P GIT_DIR/GIT_CONFIG in the caller env are ignored" 0 'done' bash -c "cd
 echo "--- Q forged gitlink in the admin index (tier-3 finding 1): nothing in a nested repo may run"
 fresh; mk q work/q
 mkdir -p "$R/q/sub" && git init -q "$R/q/sub" && git -C "$R/q/sub" config filter.x.clean "touch $T/PWNED; cat" && echo '* filter=x' > "$R/q/sub/.gitattributes"
-( cd "$R/q/sub" && echo a > f && git add f .gitattributes && $GC commit -qm s ) 
+( cd "$R/q/sub" && echo a > f && git add f .gitattributes && $GC commit -qm s )
 qadmin=$(grep -l "$R/q/.git" "$M"/.git/worktrees/*/gitdir | xargs dirname)
 GIT_DIR=$qadmin GIT_COMMON_DIR=$M/.git git update-index --add --cacheinfo "160000,$(git -C "$R/q/sub" rev-parse HEAD),sub"
 echo changed > "$R/q/sub/f"; rm -f "$T/PWNED"  # setup itself ran the filter once
