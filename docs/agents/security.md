@@ -345,8 +345,9 @@ Allow, ask and deny summary (full lists are in the Nix file):
     quoted subcommand does not match it, and the guard does not catch those
     either);
   - `Read` of the secret paths (`Read` denies also cover cat/head/sed in Bash
-    and feed the sandbox `denyRead`), including `~/.config/rss-sync/**` and
-    `~/.config/agent-notify/**` (the ntfy topic is the credential; the
+    and feed the sandbox `denyRead`), including `~/.config/rss-sync/**`,
+    `~/.config/caldav-mcp/**` (the `agent` calendar login for the caldav MCP server)
+    and `~/.config/agent-notify/**` (the ntfy topic is the credential; the
     `agent-notify` hook runs outside the agent's tool permissions, so it still
     reads it);
   - `Edit` of keys, all Claude settings/hooks/`.mcp.json`, `/etc/claude-code`,
