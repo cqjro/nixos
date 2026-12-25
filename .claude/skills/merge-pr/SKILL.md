@@ -18,10 +18,10 @@ description: Merge an approved PR for this NixOS flake (squash) and hand the hum
    (MENTICIDE: over SSH; lockout-surface changes: `./rebuild.sh dry MENTICIDE` first
    and keep console access). Afterwards `./rebuild.sh generations` shows the
    new generation next to the PR title.
-5. Clean up your own worktree without asking, once the PR is MERGED (workflow.md,
-   "After a merge"): `git status` clean and `headRefOid` equal to `HEAD`, delete
-   the `result*` links, `unwatch_pull_request`, then the plain `git worktree
-   remove --force <path>` and `git branch -D <branch>` (untested until the
-   first merge after the PR that added this step). Say what was removed. If a step is blocked, name the restriction and give the
-   human the one command; that is the only case it goes to them. Never touch
-   another thread's worktree or branch.
+5. Clean up without asking, once the PR is MERGED (workflow.md, "After a
+   merge"): `git status` clean and `headRefOid` equal to `HEAD`, delete the
+   `result*` links, `unwatch_pull_request`, then `git switch --detach
+   origin/master` and `git branch -D <branch>`. A thread cannot remove its own
+   worktree (verified 2026-12-25: `Device or resource busy`), so give the human
+   the path and `git worktree remove --force <path>` as one **You** step. Never
+   touch another thread's worktree or branch.

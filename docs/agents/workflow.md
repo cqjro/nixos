@@ -277,8 +277,9 @@ result posts into the bound thread, then record the date here.
     `gh pr merge <N> --squash --delete-branch`; approving that permission card
     in T3 **is** the approval (PRs are authored with the human's own token, so
     GitHub's self-approval is unavailable). The squash commit's subject is the
-    PR title plus `(#N)`. Once the PR is MERGED, the merging thread removes its
-    own worktree without asking ([After a merge](#after-a-merge-clean-up-your-own-worktree)).
+    PR title plus `(#N)`. Once the PR is MERGED, the merging thread cleans up
+    without asking; only the worktree itself goes to the human
+    ([After a merge](#after-a-merge-clean-up-your-own-worktree)).
 11. **Switch** the affected hosts from merged master (human-approved):
     on the host, in `~/.nixos`: `./rebuild.sh switch HOST` (it fetches and
     fast-forwards `master` first, and refuses if `master` has diverged or the
@@ -384,9 +385,9 @@ Then recommend one of:
 
 ### After a merge: clean up your own worktree
 
-Removing the worktree is not an optional prompt: the thread that ran `gh pr
-merge --delete-branch` removes its own worktree and local branch, without
-asking, as soon as the PR is MERGED. In this order:
+Cleanup is not an optional prompt: the thread that ran `gh pr merge
+--delete-branch` does what it can without asking, as soon as the PR is MERGED.
+In this order:
 
 1. `gh pr view <N> --json state,headRefOid`: `state` is `MERGED` and
    `headRefOid` equals `git rev-parse HEAD` (the whole branch is in the merge;
@@ -394,31 +395,37 @@ asking, as soon as the PR is MERGED. In this order:
    (ignore the sandbox `/dev/null` placeholders, which are never staged).
 2. Delete the `result*` symlinks in the worktree (they are GC roots).
 3. `unwatch_pull_request`.
-4. Remove the worktree and the branch with the plain commands the guard's
-   rules match: `git worktree remove --force <path>`, then `git branch -D
-   <branch>`. The main checkout is hidden from the sandbox and the first
-   command deletes the shell's own directory, so if the second finds no
-   repository, that is the block to report, not something to route around.
-   Say what was removed.
+4. Delete the local branch, but only after leaving it: the sandbox cannot
+   remove the worktree you are standing in (below), and `git branch -D` refuses
+   a branch a worktree has checked out. Run `git switch --detach origin/master`,
+   then `git branch -D <branch>`. Say what was removed and what is left.
 
-Only the thread's own worktree and branch, never another thread's. The guard
-asks on `worktree remove` and `branch -D` ([security.md](security.md)): the
-classifier answers in Auto, a card appears in Supervised. The sandbox makes
-`.git/worktrees` writable only for the session's own worktrees, which is what
-this needs. **Untested:** a thread cannot try its own removal before its PR
-merges, so the first merge after 2026-12-25 records here whether it works.
+**Verified 2026-12-25 (#152): a thread cannot remove its own worktree.** From
+inside its sandbox, `git worktree remove --force <path>` fails with `error:
+failed to delete '<worktree>': Device or resource busy` (and the same for the
+entry under `<common .git>/worktrees/`): the protected paths in the worktree
+are read-only bind mounts and the thread is standing in the directory. Nothing
+was deleted. `git branch -D <branch>` before leaving it gives `cannot delete
+branch '<branch>' used by worktree at '<path>'`. The same sandbox blocks `git
+worktree add`, `remove` and `prune` for other paths, and T3 has no remove tool
+(`t3_worktree_*` only list, status and hand off). So the worktree always goes
+to the human, as one **You** step with the path in the final `Path to close`,
+from the main checkout:
 
-If a step is blocked, say exactly which restriction and error, stop, and give
-the human the one command (`git worktree remove --force <path> && git branch -D
-<branch>`, from the main checkout); this is the only case where cleanup goes to
-the human. Do not get around a block with `rm -rf` or a wrapper. A THEOCIDE
-build thread's worktree is on another machine: its parent settles it and
-reports the path ([step 5 above](#delegating-a-theocide-build-from-another-machine)).
+```bash
+git worktree remove --force <path>
+```
+
+Only the thread's own worktree and branch, never another thread's; do not get
+around the block with `rm -rf` or a wrapper. A THEOCIDE build thread's worktree
+is on another machine: its parent settles it and reports the path ([step 5
+above](#delegating-a-theocide-build-from-another-machine)).
 
 > **Proposal, not applied** (a policy change is human-approved and Supervised):
-> if the route above is blocked, add a store-path helper `worktree-cleanup`
-> (like `theme-shots`, [security.md](security.md)) to the allowed commands. It
-> takes no arguments and acts only on the caller's own worktree, refusing
-> unless the PR is MERGED, `HEAD` is the PR head and the tree is clean; it
-> removes the `result*` links, the worktree and the branch. It needs the same
-> argument-surface review and a smoke-test row as `theme-shots`.
+> to make this automatic, add a store-path helper `worktree-cleanup`, run
+> unsandboxed like `theme-shots` ([security.md](security.md)) and on the
+> allowed-command list. It takes no arguments and acts only on the caller's own
+> worktree (the cwd), refusing unless the PR is MERGED, `HEAD` is the PR head
+> and the tree is clean; it removes the `result*` links, the worktree and the
+> branch. It needs the same argument-surface review and a smoke-test row as
+> `theme-shots`.
