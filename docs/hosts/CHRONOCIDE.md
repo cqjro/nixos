@@ -63,6 +63,7 @@ Approximate idle RAM in parentheses; "closure" means disk only.
 | `mpv`, `sioyek` | video player, academic PDF viewer | added on request | ~50-100 MB each while open |
 | `spicetify` | Stylix-themed, patched Spotify (`manifest.enableSpicetify`, default true; `manifest` added to the host's NixOS modules because the fragment reads `osConfig.manifest`) | added on request | **~400-700 MB** (Electron/CEF); `ncspot` is the light alternative |
 | `nixdatifier` | generations, package diffs and flake-update tray app plus the `nixdatifier` CLI/TUI | added on request; its `fontScale = 1.3` is tuned for THEOCIDE's 4K output, so lower it in Configure → Design on this 1366x768 panel | ~100-200 MB for the tray app; the CLI is small |
+| `stirling-pdf` | `stirling-pdf-desktop` (Tauri shell plus a bundled jlink JRE; the desktop app, not the web server, so nothing listens on a port) | added on request, with the other desktop hosts | **~500 MB-1 GB** while open (JVM + WebKitGTK); nothing idle. nixpkgs builds it from source (gradle, npm, rust), so build with `--build-host`. Close it when done |
 | `vlc`, `obs-studio`, `firefox`, `brave`, `onlyoffice-desktopeditors` | installed from `home.nix`, picked one by one from `apps-packages` | added on request | vlc ~100 MB, **firefox/brave ~500 MB-1 GB each**, **onlyoffice ~500 MB-1 GB**, **obs ~300 MB idle and heavy while recording** (the HD 6000 has no good hardware encoder path here) |
 | `wl-clipboard`, `libnotify`, `brightnessctl` | CLI helpers (`notify-send` for `rebuild.sh`, backlight keys) | | none |
 

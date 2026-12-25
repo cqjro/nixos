@@ -52,6 +52,7 @@
 						wikipedia-web-styling
 						# claude-web-styling  # disabled until the Claude styling is fixed (see TODO.md); the fragment is kept
 						calibre
+						inputs.self.modules.homeManager."stirling-pdf"
 					apps-packages
 					proton-apps
 					tubehaus-app

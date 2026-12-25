@@ -46,6 +46,7 @@
 						zen-browser
 						nemo
 						calibre
+						inputs.self.modules.homeManager."stirling-pdf"
 						apps-packages
 						proton-apps
 						tubehaus-app
