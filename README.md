@@ -1192,8 +1192,35 @@ with no patch**, two-way.
   `package.nix` to a fake hash, build, paste the real one; check that the two
   `.patch` files still apply.
 - Backup: `sudo -u postgres pg_dump opensunsama` plus the three secret files.
-- The desktop client is a separate change (Tauri app built from this same
-  source with the API URL baked in).
+
+#### Desktop client
+
+Home-manager fragment `open-sunsama` (`modules/home-manager/apps/open-sunsama.nix`)
+on THEOCIDE, REGICIDE and CHRONOCIDE (not MENTICIDE, which is headless).
+Upstream's README says the desktop app only talks to opensunsama.com, and its
+release builds do: the API address is a build-time setting (`VITE_API_URL`), and
+the Tauri app also names that host in two more places. So the app is **built
+from source** (`_open-sunsama/desktop.nix`, a `rustPlatform.buildRustPackage` +
+`cargo-tauri.hook`, the same pattern as nixpkgs' `cc-switch`) with the web build
+that already has `https://tasks-api.cqjro.ca` baked in, and three patches at
+build time:
+
+- `capabilities/default.json`: the HTTP plugin only allows
+  `https://api.opensunsama.com/**` and `wss://api.opensunsama.com/**`; the app
+  sends every API call through it, so both are rewritten to the self-hosted host
+  (without this, every request is refused inside the app);
+- `tauri.conf.json`: the updater endpoint points at the self-hosted API (which
+  answers `204`, "no update", so the in-app update check does nothing), and
+  `createUpdaterArtifacts` is off (it needs upstream's signing key);
+- `beforeBuildCommand` is removed: the frontend is the Nix web build.
+
+The server's `CORS_ORIGIN` already lists `tauri://localhost` and
+`http://tauri.localhost`, the webview origins. Log in with the account from the
+setup above. Cost: ~23 MB on disk; the WebKitGTK window is ~300-500 MB resident,
+so on CHRONOCIDE (4 GB) close it when idle or use `https://tasks.cqjro.ca` in
+the browser. The first build compiles the Tauri crates (several minutes) and
+needs the same 940 MB bun cache as the server; CHRONOCIDE builds on THEOCIDE
+(`--build-host`), REGICIDE builds on itself.
 
 ### T3 Code on MENTICIDE
 
