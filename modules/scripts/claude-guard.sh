@@ -88,11 +88,21 @@ check_bash() {
 	# appear as the command word of ONE plain command: no substitution, chaining,
 	# pipe or redirect may ride the exclusion. Quoted arguments may not contain $,
 	# a backtick, a backslash or a double quote.
-	local excl_re='/home/[^/[:space:]]+/\.nixos/docs/schedules/bin/schedule-precheck|/run/current-system/sw/bin/(schedule-precheck|theme-shots)'
+	local excl_re='/home/[^/[:space:]]+/\.nixos/docs/schedules/bin/schedule-precheck|/run/current-system/sw/bin/(schedule-precheck|theme-shots|worktree-cleanup)'
 	local precheck_re="($excl_re)"
 	local plain_re="^($excl_re)( +[A-Za-z0-9._:/=@,+-]+| +\"[^\"\$\`\\\\]*\")* *\$"
 	if [[ $cmd =~ $precheck_re ]] && ! [[ $cmd =~ $plain_re ]]; then
-		block "the schedule/theme-shots script must be one plain command: the absolute path, then plain words or double-quoted text without \$, backticks or backslashes (no cd, pipes, ;, &&, redirects or substitutions)."
+		block "the schedule/theme-shots/worktree-cleanup script must be one plain command: the absolute path, then plain words or double-quoted text without \$, backticks or backslashes (no cd, pipes, ;, &&, redirects or substitutions)."
+	fi
+
+	# worktree-cleanup removes the calling thread's own merged worktree and branch, so it
+	# takes exactly ONE argument: a plain absolute path, unquoted, with nothing else on the
+	# line (the script validates the path again; this keeps every other shape, quoting and
+	# option out of the unsandboxed call)
+	local wc_re='/run/current-system/sw/bin/worktree-cleanup'
+	local wc_plain_re='^/run/current-system/sw/bin/worktree-cleanup +/[A-Za-z0-9._/+@-]+ *$'
+	if [[ $cmd =~ $wc_re ]] && ! [[ $cmd =~ $wc_plain_re ]]; then
+		block "worktree-cleanup takes exactly one argument: the absolute path of your own worktree, unquoted, characters A-Za-z0-9._/+@- only, as the whole command (no options, quotes, cd, pipes, ;, &&, redirects, substitutions or env prefixes)."
 	fi
 
 	if grep -Eq -- "$secret_re" <<<"$cmd"; then
@@ -344,6 +354,26 @@ if [ "${1:-}" = "--self-test" ]; then
 	expect block Bash $'/run/current-system/sw/bin/theme-shots google /x\nid'
 	expect block Bash 'timeout 60 /run/current-system/sw/bin/theme-shots google /x'
 	expect block Bash 'FOO=1 /run/current-system/sw/bin/theme-shots google /x'
+	# worktree-cleanup: one plain absolute path and nothing else
+	expect pass Bash '/run/current-system/sw/bin/worktree-cleanup /var/lib/t3code/.t3/worktrees/nixos/workflow-x'
+	expect pass Bash '/run/current-system/sw/bin/worktree-cleanup /home/cairo/.t3/worktrees/.nixos/todo-x-1a2b'
+	expect block Bash '/run/current-system/sw/bin/worktree-cleanup'
+	expect block Bash '/run/current-system/sw/bin/worktree-cleanup relative/dir'
+	expect block Bash '/run/current-system/sw/bin/worktree-cleanup /x /y'
+	expect block Bash '/run/current-system/sw/bin/worktree-cleanup --force /x'
+	expect block Bash '/run/current-system/sw/bin/worktree-cleanup "/x"'
+	expect block Bash '/run/current-system/sw/bin/worktree-cleanup /x ; id'
+	expect block Bash '/run/current-system/sw/bin/worktree-cleanup /x && id'
+	expect block Bash '/run/current-system/sw/bin/worktree-cleanup /x | cat'
+	expect block Bash '/run/current-system/sw/bin/worktree-cleanup /x > /tmp/x'
+	expect block Bash '/run/current-system/sw/bin/worktree-cleanup $(id)'
+	expect block Bash '/run/current-system/sw/bin/worktree-cleanup /x`id`'
+	expect block Bash '/run/current-system/sw/bin/worktree-cleanup /x/$HOME'
+	expect block Bash $'/run/current-system/sw/bin/worktree-cleanup /x\nid'
+	expect block Bash 'cd /x && /run/current-system/sw/bin/worktree-cleanup /x'
+	expect block Bash 'timeout 60 /run/current-system/sw/bin/worktree-cleanup /x'
+	expect block Bash 'FOO=1 /run/current-system/sw/bin/worktree-cleanup /x'
+	expect block Bash 'ls -l /run/current-system/sw/bin/worktree-cleanup'
 	expect pass Bash 'git add docs/schedules/bin/schedule-precheck'
 	expect block Edit '/home/cairo/.nixos/docs/schedules/bin/schedule-precheck'
 	expect block Write '/home/cairo/.nixos/docs/schedules/bin/new-helper'

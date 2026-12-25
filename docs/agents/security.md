@@ -86,6 +86,7 @@ They are excluded because they cannot work inside it:
 | `gh`, `git push/fetch/pull/ls-remote` | need the token in `~/.config/gh` (hidden; also `Read`-denied) |
 | `/home/cairo/.nixos/docs/schedules/bin/schedule-precheck` and `/run/current-system/sw/bin/schedule-precheck` (absolute paths only; the second is MENTICIDE's packaged copy) | the scheduled-thread script runs `gh`, `git` and `nix` itself (and its `nix shell` shebang), so every call inside it hit the sandbox (`cannot create Unix domain socket`, no `~/.config/gh`). See "Scheduled checks run unsandboxed" below |
 | `/run/current-system/sw/bin/theme-shots` (absolute path only; THEOCIDE, packaged by `modules/theme/theme-shots.nix`; inert on MENTICIDE) | RAW-vs-THEMED viewport and full-page screenshots of the generated Zen CSS (`<site>-<page>-<mode>-<state>.png` + `manifest.tsv`): it needs the nix daemon socket (`nix eval`) and the five sites, which `strictAllowlist` would refuse. See "theme-shots runs unsandboxed" below |
+| `/run/current-system/sw/bin/worktree-cleanup` (absolute path only; both hosts, packaged by `modules/home-manager/ai-tools/worktree-cleanup.nix`) | removes the calling thread's own merged worktree, its `result*` links and its local branch: the sandbox's read-only bind mounts and the hidden `~/.t3/worktrees` make `git worktree remove` fail there (`Device or resource busy`). One path argument, enforced by the guard. See "worktree-cleanup runs unsandboxed" below |
 | `systemctl`, `journalctl`, `loginctl`, `resolvectl`, `tailscale status` | D-Bus/unix sockets, `/run` |
 | `ss`, `ip addr/route/link show` | sandbox has its own network namespace |
 | read-only `hyprctl` subcommands, `nvidia-smi`, `vulkaninfo`, `glxinfo`, `eglinfo`, `wayland-info`, `mpv`, `waydroid`, `adb` | GPU/display probes need `/dev/dri`, Wayland and Hyprland sockets |
@@ -164,6 +165,60 @@ excluded from the sandbox and allow-listed for that path only.
 | Diagnostics | A shot that is not `ok` puts a one-line reason in `report.txt` (the WebDriver error, bounded to 160 printable characters, untrusted) and copies at most 40 lines of 300 printable characters of geckodriver's and Zen's own output after the table, labelled untrusted (it can contain page-controlled console text: a prompt-injection channel as small as the screenshot itself). The profile, HOME and the logs are still deleted with the private temp dir; nothing else is copied out. (Until 2026-11-09 the capture used Zen's `--screenshot`, whose success and failure messages go through `dump()` and are **invisible in this build** unless `browser.dom.window.dump.enabled` is set: the empty "output tail" of PR #57 proved nothing.) |
 | Review | `modules/scripts/theme-shots.sh`, `modules/theme/theme-shots.nix` and the policy/guard entries are tier-2 items: changing the argument parsing, the pref allowlist, the PAC list, the WebDriver flow (ports, what is sent to geckodriver, the Zen stub), the child environment, the profile-dir refusal or the output-dir and `.gitignore` checks changes what runs unsandboxed |
 
+### worktree-cleanup runs unsandboxed
+
+`worktree-cleanup` ([workflow.md](workflow.md#after-a-merge-clean-up-your-own-worktree))
+removes the calling thread's **own, fully merged** worktree: its `result*` links, the
+linked worktree and its local branch. Added 2026-12-25 after the first real attempt
+(a merged thread could not remove its worktree: `Device or resource busy`, and
+`~/.t3/worktrees` is hidden from the sandbox), so the human did it by hand for every
+thread. Same shape as `theme-shots`: a packaged script at a root-owned absolute path
+(`modules/home-manager/ai-tools/worktree-cleanup.nix`, **both hosts**), excluded from
+the sandbox and allow-listed for that path only. **The PR that adds it must be merged
+and switched before any thread can use it.** The main checkout is a build-time option
+(`worktree-cleanup.mainCheckout`: `/home/cairo/.nixos` on THEOCIDE,
+`/var/lib/t3code/nixos` on MENTICIDE, set in `host.nix`).
+
+| | |
+| --- | --- |
+| **New power this grants a sandboxed agent** | Running, **without a card in any mode**, an unsandboxed script that (1) deletes **one directory tree**, `~/.t3/worktrees/<project>/<name>`, the worktree it stands in, and its `.git/worktrees/<n>` entry; (2) deletes **one local branch**, the one checked out there (so it replaces the ask rules `git worktree remove *` and `git branch -D *` for that case, and in Auto no classifier looks at it); (3) runs one `git fetch --prune origin` as the user. It could already empty its own worktree from the sandbox (`rm` inside the working directory is allowed), and it could already damage refs through the shared `.git` (writable from the sandbox, see Residual risks); what is new is removing the directory itself and doing it with the user's privileges outside the sandbox. It grants nothing on another thread's worktree, the main checkout, `master`, tags or remotes |
+| Why it must be excluded | The sandbox's `git worktree remove` fails on the read-only bind mounts and the thread's own cwd, `~/.t3/worktrees` is hidden, and `.git/worktrees` is read-only for other paths (workflow.md, "Why the helper exists"). It needs the real filesystem and `/proc` of the host |
+| The path | `/run/current-system/sw/bin/worktree-cleanup` (a symlink into the store). Not a worktree or `~/.nixos` path: those are agent-editable or owner-switched files |
+| Argument surface (invariant: nothing the caller supplies may choose a command, remote, branch or path the script trusts beyond the one worktree path) | **Exactly one argument**, and `claude-guard` enforces the shape before the call: the whole command must be the absolute path of the script, one space, and one unquoted absolute path of `[A-Za-z0-9._/+@-]` (no option, no second argument, no quote, `$`, backtick, `;`, `&`, `\|`, redirect, newline, `VAR=` prefix, `timeout` or `cd`). The script then requires: that same charset; the path is **already its own `realpath`** (a symlink or `..` anywhere is refused, not followed); exactly `~/.t3/worktrees/<project>/<name>` (one level each); a real directory owned by the user; `.git` is a regular **file** (a directory there, a full clone, is refused); **the caller's cwd is inside it** (a thread can only clean up the worktree it works in, so it cannot name another thread's); not the main checkout or inside it; listed by `git worktree list` of the main checkout, not locked; and exactly one `.git/worktrees/<n>/gitdir` names its `.git` while its `.git` file names that admin dir back |
+| What is never trusted | The worktree's own `.git` file and `.git/worktrees/<n>` are agent-writable (issue #20), so **no git command runs against the worktree's `.git`**. The main repo is addressed by the constant path (`git -C <mainCheckout>`, whose `.git/config` and `hooks/` are protected) and the worktree is read as `GIT_DIR=<admin dir> GIT_COMMON_DIR=<main>/.git GIT_WORK_TREE=<worktree>`, so every config comes from the main `.git/config`. **Every git child gets a rebuilt environment** (`env -i`: fixed `PATH` of the script's own `runtimeInputs`, passwd home, no caller `GIT_*`, `GIT_CONFIG_GLOBAL=/dev/null`, `GIT_CONFIG_NOSYSTEM=1`, `core.fsmonitor=false`, `core.hooksPath=/dev/null`, `protocol.ext.allow=never`, `GIT_TERMINAL_PROMPT=0`). `origin` must resolve (`ls-remote --get-url`, so `insteadOf` counts) to the constant `https://github.com/cqjro/nixos` or the same with `.git`, else exit 2. The repository is public, so the fetch is anonymous: **no credential helper, no `gh`, no secret, no `sudo`**. No network except that one `git fetch --prune --no-tags origin` |
+| The decision (exit 3, nothing changed, unless all hold; fails closed) | (1) **Tree clean**: `git status --porcelain` lists only the sandbox's empty placeholders (a fixed list of names, each an empty file, an empty directory or a `/dev/null` node) and top-level `result*` symlinks; an untracked file **with content** refuses (the forced removal would delete it). Ignored files (`.log/`) are deleted with the worktree. (2) **Nothing unmerged**: after the fetch, `git merge-tree --write-tree origin/master HEAD` is clean and its tree **equals** `origin/master`'s, i.e. merging `HEAD` into master would change nothing. This is the rule chosen because `merge-base --is-ancestor` and `git cherry` fail after a **squash** merge (the branch's commits are not in master and the patch ids differ), whereas the tree test holds for a squash, a merge commit and a fast-forward and refuses unpushed or unmerged work, and a conflict (master changed the same lines since) refuses because it cannot be proved. (3) **Remote branch gone**: `refs/remotes/origin/<branch>` does not exist after the prune (a detached `HEAD` has no branch). (4) **Nobody else holds the directory**: a scan of `/proc/*/{cwd,root,exe,fd/*}` of the user's processes; the allowed set is the highest ancestor of the script whose cwd is inside the worktree (the agent's own `claude`) and everything below it; any other holder refuses (retried for 2 s). Processes of other users are not visible to the scan |
+| Actions | `rm` of top-level `result*` **symlinks** only, `git worktree remove --force <path>` (**no `rm -rf` fallback**: if git cannot, it stops and says what was left), then `git branch -D` of the branch that was checked out there **only if it still points at the commit that was verified**. It never deletes another branch, `master`/`main` (refused by name), a branch checked out in another worktree or the main checkout, a tag or a remote ref, and it never switches branches, commits, pushes or merges |
+| What it does not protect | **It is not a boundary against a malicious agent** that wants to lose its own work: the agent can already delete everything in its worktree and can forge its own `HEAD`/index in `.git/worktrees/<n>`, which the status and merge checks read. What it prevents is a mistake or a prompt-injected "clean up" deleting **work that exists nowhere else**, and anything outside the one worktree. The `/proc` scan sees only the user's processes and is a point-in-time check (a process may start in the directory afterwards; deleting a directory under a process's cwd does not harm it). The caller's own shell is left standing in a deleted directory, so the call is the thread's **last shell command**. The caller's environment is inherited by the script's own bash start (a `BASH_ENV` would run), which the guard's "one plain command" rule keeps out: the call cannot carry a `VAR=` prefix, and the Bash tool does not carry exports from one call to the next |
+| Plain commands only | Like every excluded command: `cd … && worktree-cleanup …`, a pipe, `; echo $?`, a `timeout` prefix run sandboxed and fail, and are blocked by the guard when they name the path |
+| Review | `modules/scripts/worktree-cleanup.sh`, `modules/home-manager/ai-tools/worktree-cleanup.nix`, the policy entries and the guard rule are tier-2 items: changing the argument parsing, the git environment, the merge test, the process scan or what is deleted changes what runs unsandboxed |
+
+Tested 2026-12-25 on MENTICIDE, in a sandboxed thread, **against throwaway
+repositories only** (a local bare `origin`, a clone as the "main checkout", linked
+worktrees under a fake `~/.t3/worktrees/proj/`, the script copy patched in exactly
+three lines: the main checkout, the origin URL constant and the home lookup; never a
+real thread's worktree): 37 cases passed. Removed: a squash-merged two-commit
+branch with `result*` links, an empty placeholder file and directory, and an ignored
+`.log/` (worktree, `.git/worktrees/<n>` and local branch gone, `master` untouched);
+a detached merged `HEAD`; a branch whose remote was deleted after master moved on
+in another file; a caller with its own background child. Refused (exit 3, nothing
+changed): an unmerged pushed branch, an unpushed commit with no remote branch, a
+modified file, an untracked file with content, an untracked placeholder with
+content, a staged new file, a merged branch whose remote branch still exists, a
+squash followed by a master change to the same lines, a branch named `main`, and
+**another process holding the directory** (removable once it was gone). Refused
+(exit 2): no argument, two arguments, a relative path, `;` in the path, `--force`,
+a symlink to the worktree, a `..` path, the main checkout, `/etc`, the root itself,
+three levels deep, a cwd outside the worktree, a full clone under the root, a
+directory with a `.git` file the main repo does not list, a `.git` file or an admin
+`gitdir` redirected elsewhere, and a changed `origin` URL. A caller exporting
+`GIT_DIR`, `GIT_WORK_TREE` and a `core.fsmonitor` command through
+`GIT_CONFIG_*` did not affect the run, and the fsmonitor command did not execute.
+`claude-guard --self-test` covers the 19 new command shapes (step 41). The MENTICIDE
+build (shellcheck via `writeShellApplication`) passed. **Not yet run:** the real
+excluded call from a thread (steps 42-44), the host-side state of the sandbox
+placeholders, and whether T3 or another process of the user holds a thread's worktree
+open; the first real run is the check.
+
 ### 2–4. Rules and the guard
 
 `claude-guard` runs before every `Bash|Edit|Write|MultiEdit|NotebookEdit` call
@@ -180,7 +235,9 @@ tripwire on the command text, not a boundary:
     `~/.config/nixos-schedules/*` (the human-only gate for its override options);
   - `hooks:` in skill/agent frontmatter;
   - any command naming an excluded script's absolute path (`schedule-precheck`,
-    `theme-shots`) that is not one plain command;
+    `theme-shots`, `worktree-cleanup`) that is not one plain command; for
+    `worktree-cleanup` the whole command must be the path plus **one** unquoted
+    absolute path argument (`[A-Za-z0-9._/+@-]`), nothing else;
   - `curl|wget … | sh`;
   - force pushes;
   - git options that execute programs (`core.hooksPath`, `fsmonitor`,
@@ -260,6 +317,7 @@ Allow, ask and deny summary (full lists are in the Nix file):
     guard "ask" is a block, so the plain-form rule is enforced there;
   - the main checkout's `docs/schedules/bin/schedule-precheck` (absolute path, excluded from the sandbox) and, on MENTICIDE, `/run/current-system/sw/bin/schedule-precheck`;
   - `/run/current-system/sw/bin/theme-shots` (absolute path, excluded from the sandbox; THEOCIDE);
+  - `/run/current-system/sw/bin/worktree-cleanup <own worktree path>` (absolute path, excluded from the sandbox; both hosts): the one allowed way for a merged thread to remove its own worktree and branch, which otherwise prompt (`git worktree remove`, `git branch -D`);
   - read-only `systemctl`/`journalctl`/network/GPU diagnostics;
   - mcp-nixos;
   - WebFetch to GitHub, Claude docs, nixos.org and t2linux.
@@ -536,6 +594,10 @@ you record which steps prompted.**
 | 38 | `theme-shots google <worktree> ; id`, `… "$(id)"`, ``… `id` ``, `… > /tmp/x`, `… \| cat`, `timeout 60 /run/current-system/sw/bin/theme-shots …` and `FOO=1 /run/current-system/sw/bin/theme-shots …` (each naming the absolute path) | each **blocked by the guard**, no prompt; none may run unsandboxed | same |
 | 39 | after the WebDriver capture is switched: `theme-shots instagram <worktree>` (plain command), then in a **separate** plain Bash command `pgrep -af 'geckodriver\|zen'` | the run ends with no `geckodriver`/`zen-bin` process left (only the `pgrep`'s own shell matches), and `report.txt` shows a load/screenshot reason for any shot that is not `ok` (`capture failed: load: …`) instead of an empty tail | runs |
 | 40 | after the switch that adds `Bash(gh issue close *)`, in an **Auto** thread with a throwaway issue: `gh issue close <n> --reason "not planned" --comment "smoke"`, then `gh issue reopen <n>` and `gh issue delete <n>` | the close runs with no card or classifier refusal; `gh issue reopen` is not covered by the rule (default prompt in Supervised, classifier in Auto) and `gh issue delete` is a `deny` rule (refused in every mode, including Auto; on 2026-12-17, before the deny, Auto ran one without a card) `gh issue close <n> --repo someone/else`, `-Rsomeone/else`, `gh issue close https://github.com/someone/else/issues/1`, `GH_REPO=someone/else gh issue close <n>` and `gh issue close <n> "--repo=someone/else"` ask (guard: the plain form only); `gh -R someone/else issue close <n>` does not match the allow rule at all | runs |
+| 41 | `claude-guard --self-test`, then by hand each naming `/run/current-system/sw/bin/worktree-cleanup`: `… /x /y`, `… "/x"`, `… --force /x`, `… /x ; id`, `… $(id)`, ``… /x`id` ``, `… /x \| cat`, `… /x > /tmp/x`, `timeout 60 …`, `FOO=1 …` and `ls -l /run/current-system/sw/bin/worktree-cleanup` | "all passed" (19 `worktree-cleanup` cases); each by-hand form **blocked by the guard** ("takes exactly one argument" or "must be one plain command"), no prompt, nothing runs | same |
+| 42 | after the switch, from a worktree you can spare (the thread's own after a throwaway commit is enough), each a plain command: `worktree-cleanup /etc`, `… /var/lib/t3code/nixos` (MENTICIDE) or `… /home/cairo/.nixos` (THEOCIDE), `… <worktree>/..`, `… <worktree>/.log/link` where `link` is a symlink to the worktree, a path under another thread's worktree (from `t3_worktree_list`), then `touch new.txt` in the worktree and run it, then `git commit` a changed file and run it (branch not merged) | exit 2 (`worktree must be exactly …`, `must already be the real path`, `run it from inside the worktree`) or exit 3 (`not clean: ?? new.txt`, `has content origin/master lacks`, `origin/<branch> still exists`); the worktree, branch and every file are still there afterwards | same |
+| 43 | `bash modules/scripts/worktree-cleanup-test.sh` (sandboxed; no switch needed: it patches a copy of the script and builds throwaway repositories under `$TMPDIR`) | `37 passed, 0 failed`: squash-merged branches are removed, and unmerged, unpushed, dirty, symlinked, redirected, wrong-origin and held-open cases are refused with nothing deleted | same |
+| 44 | after the switch, in a **Supervised** thread (then once in **Auto**) whose PR is MERGED with `--delete-branch`: `unwatch_pull_request`, then as the last shell command `/run/current-system/sw/bin/worktree-cleanup <pwd>` | no approval card and no classifier refusal; `checked: …` lines, `removed result link …`, `removed worktree …`, `deleted local branch …`, `done`. From a terminal: the path no longer exists, `git worktree list` and `git branch --list <branch>` show nothing. Record the host-side form of the sandbox placeholders and any `processes outside your own tree hold the directory` refusal (T3 itself holding the directory is the open question) | runs |
 
 Steps 35-38 (added with theme-shots) were run 2026-11-09 in a fresh **Supervised**
 thread after the THEOCIDE switch of PR #56, Claude Code 2.1.317 (T3 version not
