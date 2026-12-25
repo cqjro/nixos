@@ -813,7 +813,7 @@ does):
 - Check headroom: `df -h /` should show at least 5-10 GB free (this disk has filled
   before; the images live under `/var/lib/containers`).
 - Optionally pre-pull the images so the switch does not wait on the registry:
-  `sudo podman pull ghcr.io/biolend83/tubehaus:2.7.0 ghcr.io/biolend83/tubehaus-web:2.7.0 docker.io/brainicism/bgutil-ytdlp-pot-provider:latest`
+  `sudo podman pull ghcr.io/biolend83/tubehaus:2.10.0 ghcr.io/biolend83/tubehaus-web:2.10.0 docker.io/brainicism/bgutil-ytdlp-pot-provider:latest`
 - Run `./rebuild.sh dry MENTICIDE` first, then `./rebuild.sh switch MENTICIDE` from
   the console or inside `tmux`, not over a bare SSH session: a slow or unreachable
   registry makes the switch wait up to 20 minutes per container unit
@@ -920,7 +920,7 @@ video and is not at risk. Streaming video through this tunnel would be.
 So the module enforces it instead of trusting a setting: cloudflared forwards only
 the exact paths the apps call to sync (`syncPath` in `modules/server/tubehaus.nix`:
 `/api/p/health`, `/api/p/auth/me`, and `/api/p/yt/` `export|import|list|sub|pos|
-watched|mstate|hist/del|rec|rec/{merge,reset,sig}|pl/{new,del,move,rename}`);
+watched|mstate|hist/del|block|rec|rec/{merge,reset,sig}|pl/{new,del,move,rename}`);
 every other path, including the web app, `/api/v1/*`, `/companion/*`, `/api/p/hls`,
 `/api/p/dash`, `/api/p/live`, `/api/p/yt/dl` and `/api/p/yt/saved/file`, gets the
 tunnel's 404. An app left on "Play videos through the server" then fails to play

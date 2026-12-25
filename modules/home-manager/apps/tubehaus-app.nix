@@ -15,10 +15,10 @@
 	# the server's `v*`) and the hash together.
 	flake.modules.homeManager."tubehaus-app" = { pkgs, ... }:
 		let
-			version = "2.7.0";
+			version = "3.0.1";
 			deb = pkgs.fetchurl {
 				url = "https://github.com/biolend83/tubehaus/releases/download/app-v${version}/TubeHaus-${version}-linux-amd64.deb";
-				hash = "sha256-ayOGKzvtTX4JNxUGxL9WCqlX5xkkIRqwqmmtjxf/wdw=";
+				hash = "sha256-CfJPTF3yMsAzjLqmEd3vg37vnsEFgik2t4IxQIZmK/k=";
 			};
 			unpacked = pkgs.runCommand "tubehaus-${version}-unpacked" { nativeBuildInputs = [ pkgs.dpkg ]; } ''
 				dpkg-deb -x ${deb} $out

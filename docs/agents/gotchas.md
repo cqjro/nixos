@@ -105,9 +105,12 @@ and a one-line pointer in the AGENTS.md index.
     with it; the published port belongs on `tubehaus`.
   - **Version coupling.** `tubehaus` and `tubehaus-web` images must be the same
     `version`; YouTube breakage is fixed upstream, so a bump is the usual repair.
-    Image tags are the release without the `v` (`2.7.0`).
+    Image tags are the release without the `v` (`2.10.0`).
     The desktop app (`modules/home-manager/apps/tubehaus-app.nix`) is versioned
-    separately (`app-v*` releases) but should be on the same minor.
+    separately (`app-v*` releases) and its numbers do not track the server's
+    (app 3.0.1 pairs with server 2.10.0); each app release's notes name the
+    server it needs. Diff the app's `ServerSync.kt`/`RecSync.kt` against
+    `syncPath` on every app bump: 3.0.x added `/api/p/yt/block`.
   - **The tunnel carries sync only, never video.** cloudflared forwards just the
     `syncPath` regex (the apps' library endpoints); everything else is the
     tunnel's 404, so no video can pass through Cloudflare. The web UI is for

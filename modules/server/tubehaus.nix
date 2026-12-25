@@ -5,7 +5,7 @@ let
 	# The server and web images are released together and must stay on the same
 	# version. YouTube changes often, so when videos stop playing the first fix
 	# is a bump: check the release notes, change `version`, rebuild, switch.
-	version = "2.7.0";
+	version = "2.10.0";
 	serverImage = "ghcr.io/biolend83/tubehaus:${version}";
 	webImage = "ghcr.io/biolend83/tubehaus-web:${version}";
 	# PO-token provider for yt-dlp (live streams only). Upstream does not publish
@@ -27,7 +27,7 @@ let
 	# a Go (RE2) regex over the request path, so it is anchored and has no
 	# lookahead. If a new app version needs another endpoint, sync reports an
 	# error and this list is where to add it.
-	syncPath = "^/api/p/(health|auth/me|yt/(export|import|hist/del|list|mstate|pos|sub|watched|rec|rec/(merge|reset|sig)|pl/(new|del|move|rename)))/?$";
+	syncPath = "^/api/p/(health|auth/me|yt/(export|import|hist/del|list|mstate|pos|sub|watched|block|rec|rec/(merge|reset|sig)|pl/(new|del|move|rename)))/?$";
 
 	# ---- playlist sync (modules/scripts/tubehaus_sync.py) ------------------
 	syncUser = "tubehaus-sync";
