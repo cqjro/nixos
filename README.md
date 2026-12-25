@@ -74,7 +74,7 @@ modules/
 │   ├── languages/     #   latex, language toolchains
 │   └── terminal/      #   zsh, ghostty, nvim, starship, yazi, btop, nom, ...
 ├── scripts/           # Helper scripts (window focus, pip move, keybind cheatsheet, theme-shots)
-├── server/            # MENTICIDE services: paperless, beszel, glance, homepage, actual-budget, linkwarden, miniflux, reactflux, tubehaus, cloudflared, tailscale, youtube
+├── server/            # MENTICIDE services: paperless, beszel, glance, homepage, actual-budget, linkwarden, miniflux, reactflux, tubehaus, obsidian, cloudflared, tailscale, youtube
 ├── system/            # System-level config: games, minecraft, bigscreen, waydroid, ios-sideloading, tether, flatpak, rss-sources...
 └── theme/             # Everything color-related
     └── webstyling/    #   Per-site CSS themes for the browser
@@ -242,6 +242,14 @@ matches the rest of the config out of the box.
   sync (a path allowlist in the module, everything else answers 404), never
   video; the desktop app is installed on the non-server hosts (`tubehaus-app`).
   Limits and the first-start steps are in [TubeHaus](#tubehaus).
+- **Obsidian** (`modules/server/obsidian.nix`, Tailscale only, local port `8093`) —
+  Obsidian's real desktop app streamed to the browser (LinuxServer.io's image,
+  pinned by digest), with **several vaults** (one folder each under
+  `/var/lib/obsidian/vaults`) and Obsidian's own vault switcher. It is heavy for
+  MENTICIDE, so it is **off until you start it** (`sudo systemctl start
+  podman-obsidian`), capped at 1.5 GiB RAM / 1.5 cores, and stops itself after 12 h.
+  Basic-auth password from a runtime file; never on a public tunnel. Set-up,
+  footprint and backup notes are in [Obsidian](#obsidian).
 - **System niceties** — Opt-in experimental features, auto-optimised store,
   Flatpak support, Minecraft + game launchers, Waydroid, iOS sideloading
   toolchain, `mtkclient`/`rockbox-utility` gadget firmware "doodads", and
@@ -701,6 +709,7 @@ certificate (it can create tunnels and edit DNS), so see
 cloudflared tunnel create tubehaus
 # the same with another <app> name for paperless, glance, beszel, miniflux, reactflux
 # (linkwarden + actual-budget already have IDs, see their modules)
+# Obsidian has no tunnel on purpose: it is Tailscale only (see the Obsidian section)
 ```
 
 Copy each UUID into the matching `tunnels."<uuid>" = { credentialsFile = ...; }`
@@ -734,6 +743,7 @@ For each app hostname add a **CNAME** pointing at `<tunnel-uuid>.cfargotunnel.co
 | Miniflux | `feed.cqjro.ca` |
 | ReactFlux | `flux.cqjro.ca` |
 | TubeHaus | `tube.cqjro.ca` (local port `8092`) |
+| Obsidian | none: Tailscale only (local port `8093`), see [Obsidian](#obsidian) |
 
 The ingress rules in the Nix modules handle the traffic; DNS is the only thing
 you manage in the dashboard (no `certificateFile` is used here).
@@ -764,6 +774,9 @@ printf 'ADMIN_USERNAME=admin\nADMIN_PASSWORD=%s\n' "$P" | sudo install -m 600 -o
 unset P
 ```
 
+Obsidian's web password is created after the first switch, because the `obsidian`
+user it belongs to does not exist before then (steps in [Obsidian](#obsidian)).
+
 (Linkwarden additionally wants `/var/lib/linkwarden/nextauth-secret` and
 `postgres-password`, and Actual Budget stores its data in `/var/lib/actual`.
 ReactFlux needs no secrets — it's static files served by nginx; the browser
@@ -788,6 +801,10 @@ ssh <server> systemctl restart cloudflared-tunnel-*.service
 - TubeHaus → first-start setup first (see [TubeHaus](#tubehaus)). `https://tube.cqjro.ca`
   is the **sync endpoint for the apps** and answers 404 in a browser by design;
   the web UI is `http://localhost:8092` through an SSH tunnel or over Tailscale.
+- Obsidian → not on the tunnel and off until started. Create the password file,
+  publish it on the tailnet, copy your vaults in and start it as described in
+  [Obsidian](#obsidian); then `https://<menticide>.<tailnet>.ts.net:8443`
+  (user `obsidian` + that password).
 
 The feed-sync unit (`miniflux-rss-sync`) needs its own Miniflux API key (Settings
 → API Keys, description e.g. "rss-sync MENTICIDE"), stored where only the
@@ -990,6 +1007,140 @@ That is a limit of the app (Compose/Skiko on AWT has no native Wayland backend),
 and the global `xwayland.force_zero_scaling` is not worth setting for it, since it
 would make every other XWayland app tiny.
 
+### Obsidian
+
+`modules/server/obsidian.nix`, [upstream](https://github.com/linuxserver/docker-obsidian)
+(LinuxServer.io, GPL-3.0, rebuilt weekly, x86-64 and arm64).
+
+Obsidian's real desktop app, streamed to your browser (Selkies: an Electron
+AppImage in a Wayland session), so plugins, themes and Obsidian's own **vault
+switcher** work as on the desktop. Vaults are plain folders: every directory in
+`/var/lib/obsidian/vaults` (mounted at `/vaults`) is one vault. The module runs
+one rootful podman container, pinned to a release **and** its digest, bound to
+`127.0.0.1:8093`.
+
+**Why this image.** `ghcr.io/sytone/obsidian-remote` documents `/vaults` and
+`/config`, but its ghcr.io image was last published in 2022 (its 2025 builds went
+to Docker Hub only, so no digest could be pinned from here) and its Dockerfile
+pins Obsidian 1.8.10. The LinuxServer image is current (Obsidian 1.15.1, published
+2026-12-20); it only declares `/config`, so the module adds `/vaults` itself.
+
+**Footprint on MENTICIDE** (i5-8210Y, 2 cores / 4 threads, 7.6 GiB RAM, `t3code`
+already ~3.9 GiB, swap partly used). These are **estimates**, not measurements
+(the machine that wrote the module has no podman); read the real numbers after the
+first run with `systemctl status podman-obsidian` (Memory/CPU lines) and
+`sudo podman stats --no-stream obsidian`, and adjust `memHigh`/`memMax` in the module.
+
+| | Stopped (default) | Running, screen still | Running, in use |
+| --- | --- | --- | --- |
+| RAM | 0 | ~0.4-0.6 GiB | ~0.6-1 GiB (more with big vaults/plugins) |
+| CPU | 0 | a few % of one core | up to ~1 core (the stream is encoded in software) |
+
+Disk: the image is ~2 GB under `/var/lib/containers`, `config/` stays small (tens
+of MB), and the vaults are whatever you put in them.
+
+Limits (`obsidian.nix`): `obsidian.slice` with `MemoryHigh=1G`, `MemoryMax=1536M`,
+`MemorySwapMax=512M`, `CPUQuota=150%` (of 400%), `CPUWeight=20` (default is 100, so
+`t3code` wins any contention), the same RAM/CPU caps as podman flags, and
+`--oom-score-adj=500` so it is the first thing the kernel kills. It is **not**
+started at boot: start it with `sudo systemctl start podman-obsidian`, stop it with
+`sudo systemctl stop podman-obsidian`; `RuntimeMaxSec=12h` stops a forgotten
+session by itself. (The weekly podman auto-prune in `tubehaus.nix` removes unused
+images, so while Obsidian is stopped the image can be pruned and the next start
+pulls it again: ~2 GB, same digest.)
+
+**Access: Tailscale only, no Cloudflare tunnel.** The web UI includes a terminal
+with passwordless `sudo`, and without a password the image has no authentication
+at all. The module therefore refuses to start without the password file (basic
+auth, read through the image's `FILE__PASSWORD`, never in the Nix store) and
+publishes only loopback. A public tunnel would put that shell behind one shared
+password, and a Cloudflare Access policy lives in the dashboard, not in this repo,
+so nothing here could enforce it. If you later want `obsidian.cqjro.ca`, add a
+tunnel like the other modules **and** an Access policy first; do not expose it on
+basic auth alone. For the same reason it has no entry in the Homepage Homelab tab
+(that tab lists the public hostnames; this one is off most of the time and has no
+public address).
+
+**Set-up** (after the PR is merged and MENTICIDE is switched; one line at a time,
+nothing here puts a secret on a command line):
+
+```bash
+# 1. the web password (the user "obsidian" exists after the switch)
+printf 'Obsidian web password: '; read -rs P; echo
+printf '%s' "$P" | sudo install -m 600 -o obsidian -g obsidian /dev/stdin /var/lib/obsidian/password
+unset P
+
+# 2. publish it on your tailnet (port 443 is T3 Code's; needs MagicDNS + HTTPS certs)
+sudo tailscale serve --bg --https=8443 https+insecure://127.0.0.1:8093
+tailscale serve status                    # https://<menticide>.<tailnet>.ts.net:8443 -> 127.0.0.1:8093
+# (https+insecure because the container's own certificate is self-signed;
+#  undo with: sudo tailscale serve --https=8443 off)
+```
+
+**Copy your vaults in.** One directory per vault, owned by `obsidian`. From the
+machine that has them (hidden folders such as `.obsidian` are included; repeat per
+vault, and do not copy a vault that Obsidian has open):
+
+```bash
+tar -C "$HOME/Documents" -cf - "MyVault" | ssh menticide 'mkdir -p vault-upload && tar -C vault-upload -xf -'
+```
+
+then on MENTICIDE:
+
+```bash
+sudo mv ~/vault-upload/MyVault /var/lib/obsidian/vaults/
+sudo chown -R obsidian:obsidian /var/lib/obsidian/vaults/MyVault
+rmdir ~/vault-upload                      # empty once every vault is moved
+```
+
+(The web UI also has a file-transfer panel for small uploads. A vault copied in as
+the wrong owner shows as read-only; the `chown` above fixes it.)
+
+**First use and switching vaults.**
+
+1. `sudo systemctl start podman-obsidian` (the first start pulls the image; watch
+   `sudo journalctl -fu podman-obsidian`).
+2. Open `https://<menticide>.<tailnet>.ts.net:8443` and answer the browser's login
+   prompt (user `obsidian`, the password from step 1 of the set-up).
+3. In Obsidian choose **Open folder as vault**, type `/vaults/MyVault` in the file
+   dialog (Ctrl+L), and trust the vault's plugins if it uses any. Do this once per
+   vault: Obsidian remembers them in `/var/lib/obsidian/config`.
+4. From then on switch with the vault name at the bottom left → **Manage vaults…**
+   (each vault opens in its own window, as on the desktop).
+5. `sudo systemctl stop podman-obsidian` when you are done. If MENTICIDE ever
+   feels sluggish while it runs (swap thrashing), stop it from SSH the same way;
+   do the first start with an SSH session already open.
+
+Anyone on your tailnet who can reach port 8443 has only the basic-auth password
+between them and a root shell inside the container (rootful podman with default
+capabilities, not a user namespace: it can read and change your vaults and config,
+and is only as contained as the container runtime). Keep the share tailnet-only (never `tailscale
+funnel`) and restrict it with a Tailscale ACL if the tailnet has other people's
+devices.
+
+Without Tailscale on the device you are using, run `ssh -L 8093:127.0.0.1:8093
+menticide` and open `https://localhost:8093` (accept the certificate warning).
+
+**Back it up.** Nothing in this repo backs MENTICIDE up, and once you work in these
+vaults `/var/lib/obsidian/vaults` holds the only copy of the newest notes. Pull it to
+another machine on a schedule you control, for example from THEOCIDE:
+
+```bash
+ssh menticide 'sudo tar -C /var/lib/obsidian -cf - vaults' > "$HOME/obsidian-vaults-$(date +%F).tar"
+```
+
+(or the same `tar` into a restic/borg repository). Vaults are plain Markdown plus
+attachments, so any file backup works; `config/` (window state, vault list) is
+optional. The directory grows with the vault's attachments: check
+`sudo du -sh /var/lib/obsidian/vaults` now and then (root had ~27 GB free on
+2026-12-25). After a restore re-apply ownership with
+`sudo chown -R obsidian:obsidian /var/lib/obsidian`.
+
+**Updating.** Pick a release on
+[the package page](https://github.com/linuxserver/docker-obsidian/pkgs/container/obsidian),
+put its tag and the digest of that tag's manifest list into `image`, rebuild and
+switch, then `sudo systemctl restart podman-obsidian` if it is running.
+
 ### T3 Code on MENTICIDE
 
 Agents can run on either machine because **each machine runs its own T3 server**
@@ -1153,6 +1304,8 @@ across rebuilds.
 | `/var/lib/tubehaus{,/data,/warp}` | `root:root` | 0700 | the TubeHaus containers (rootful podman; library, accounts, WARP registration) |
 | `/var/lib/tubehaus-sync` | `tubehaus-sync:tubehaus-sync` | 0700 | tubehaus-playlist-sync |
 | `/var/lib/tubehaus-sync/password` | `tubehaus-sync:tubehaus-sync` | 0600 | tubehaus-playlist-sync (via credential) |
+| `/var/lib/obsidian{,/vaults,/config}` | `obsidian:obsidian` (uid/gid `3001`) | 0700 | the Obsidian container (rootful podman, `PUID`/`PGID` 3001); your vaults live in `vaults/` |
+| `/var/lib/obsidian/password` | `obsidian:obsidian` | 0600 | the Obsidian container (mounted read-only, `FILE__PASSWORD`) |
 | `/var/lib/t3code` | `t3code:t3code` | 0700 | t3code (incl. `.claude/` login and `.config/gh/hosts.yml` token) |
 
 Admin access is via `sudo` (`cairo` is in `wheel`) — keep the service dirs at

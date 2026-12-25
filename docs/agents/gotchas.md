@@ -134,6 +134,30 @@ and a one-line pointer in the AGENTS.md index.
     server). Any hardened unit that calls a published container port must also
     allow `10.88.0.0/16`; test with `systemd-run -p IPAddressDeny=any -p
     IPAddressAllow=...`, not a bare `curl`.
+- **Obsidian** (MENTICIDE, `modules/server/obsidian.nix`). LinuxServer's Selkies
+  image run as one rootful podman container, on demand. Traps:
+  - **Auth is all or nothing.** Without `PASSWORD` the image has no authentication
+    and its UI has a terminal with passwordless `sudo`. The module passes the
+    password only as `FILE__PASSWORD` from `/var/lib/obsidian/password` and an
+    `ExecStartPre` refuses to start without it; never put the value in
+    `environment` (Nix store) and never add a Cloudflare tunnel without a
+    Cloudflare Access policy (the module is Tailscale-only on purpose).
+  - **HTTPS only.** The image needs a secure context, so the published port is the
+    container's HTTPS `3001` (self-signed); `tailscale serve` must use
+    `https+insecure://127.0.0.1:8093`. Port 443 is T3 Code's: Obsidian is on 8443.
+  - **Limits live on `obsidian.slice` and in podman flags.** `oci-containers`
+    starts the container with `--cgroups=enabled`, which may put it outside the
+    unit's own cgroup, so `MemoryMax=` on the service alone is not trusted; the
+    container uses `--cgroup-parent=obsidian.slice` plus `--memory`/`--cpus`.
+    `Restart` is forced to `no` because `RuntimeMaxSec=12h` (a timeout) would
+    otherwise be restarted by the module's `on-failure`.
+  - **Pinned by digest, and prunable.** `image` is `tag@sha256:<manifest list>`.
+    TubeHaus's weekly `podman system prune --all` removes images no container
+    uses, so a stopped Obsidian loses its image and the next start pulls ~2 GB
+    again (`TimeoutStartSec` is 20 min for that).
+  - **`PUID`/`PGID` are the fixed uid/gid 3001** of the `obsidian` user, so vault
+    files must be owned by it (`chown -R obsidian:obsidian`); a dynamically
+    allocated system uid would not be known at evaluation time.
 - **cloudflared tunnel commands and sudo** <a id="cloudflared-tunnel-commands-and-sudo"></a>
   — never hand the human `sudo cloudflared tunnel create|list|route|delete`.
   `sudo` resets `HOME`, so root cannot find the origin cert and the command fails

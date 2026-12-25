@@ -276,6 +276,11 @@ repeated as proposals.
       hosted on MENTICIDE so it is available on every device, and migrate the
       current vault to it — **5/10** (a server module plus a one-time migration;
       the mobile clients and the backup path are the real work)
+  - *Partly done (2026-12-25):* `modules/server/obsidian.nix` hosts Obsidian itself
+    in the browser (several vaults, on demand, Tailscale only; README "Obsidian").
+    It does **not** sync the vault to phones or other desktops, so the sync
+    decision, the migration and the backups below are still open; with it, the
+    vault on MENTICIDE is where LiveSync would be set up from.
   - *Proposed approach:* **Obsidian Self-hosted LiveSync** (community plugin) on
     top of **CouchDB** (`services.couchdb` in nixpkgs): near-real-time sync with
     end-to-end encryption, and the plugin has desktop, Android and iOS clients,

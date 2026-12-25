@@ -379,6 +379,9 @@ Read the matching entry before touching that area.
   first-start setup code); its three containers share one network namespace, so
   they restart together; its tunnel forwards only the apps' library-sync paths
   (`syncPath`), never video (Cloudflare CDN terms).
+- **Obsidian** — Tailscale only, never a public tunnel (the web UI has a
+  passwordless-sudo terminal); the web password is a runtime file, started on
+  demand, memory-capped by `obsidian.slice`.
 - **cloudflared tunnel commands** — never give `sudo cloudflared tunnel …`
   (`sudo` resets `HOME`, so the origin cert is not found). The human runs it as
   their own user; `sudo` is only for installing the credentials JSON.
