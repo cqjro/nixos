@@ -400,8 +400,8 @@ In this order:
    a branch a worktree has checked out. Run `git switch --detach origin/master`,
    then `git branch -D <branch>`. Say what was removed and what is left.
 
-**Verified 2026-12-25 (#152): a thread cannot remove its own worktree.** From
-inside its sandbox, `git worktree remove --force <path>` fails with `error:
+**Verified 2026-12-25, after #152 merged: a thread cannot remove its own
+worktree.** From inside its sandbox, `git worktree remove --force <path>` fails with `error:
 failed to delete '<worktree>': Device or resource busy` (and the same for the
 entry under `<common .git>/worktrees/`): the protected paths in the worktree
 are read-only bind mounts and the thread is standing in the directory. Nothing
