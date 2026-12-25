@@ -125,6 +125,18 @@ echo "gitdir: $M/.git/worktrees/k" > "$R/k/.git"
 echo "$T/elsewhere/.git" > "$M/.git/worktrees/k/gitdir"
 expect "K admin gitdir rewritten" 2 'not a worktree|no admin dir' run "$R/k"
 
+echo "--- K2 forged admin HEAD (tier-2 finding 1): residual is bounded"
+fresh; mk k2 work/k2; mk k3 work/k3; commit k3 f.txt unmerged; git -C "$M" branch -q work/other origin/master
+admin=$(grep -l "$R/k2/.git" "$M"/.git/worktrees/*/gitdir | xargs dirname)
+echo "ref: refs/heads/work/k3" > "$admin/HEAD"
+expect "K2 HEAD forged to a branch checked out elsewhere: refused" 3 'also checked out' run "$R/k2"
+git -C "$M" branch -q work/k4 work/k3; echo "ref: refs/heads/work/k4" > "$admin/HEAD"; git -C "$R/k2" reset -q --mixed 2>/dev/null
+expect "K2 HEAD forged to an unmerged branch nobody has checked out: refused" 3 "has content origin/master lacks|not clean" run "$R/k2"
+echo "ref: refs/heads/work/other" > "$admin/HEAD"
+git -C "$R/k2" reset -q --mixed 2>/dev/null
+expect "K2 HEAD forged to a merged branch: only that merged branch is deleted, master untouched" 0 'deleted local branch work/other' run "$R/k2"
+[[ -n $(git -C "$M" rev-parse --verify -q refs/remotes/origin/master) && -n $(git -C "$M" branch --list work/k2) ]] && echo "  the real branch work/k2 still exists"
+
 echo "--- L wrong origin URL"
 fresh; mk l work/l
 git -C "$M" remote set-url origin https://example.com/evil
