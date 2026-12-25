@@ -863,8 +863,9 @@ Use long random passwords (a password manager's "generate"); there is no
 lockout, see below. Then the tunnel: README "Cloudflare Tunnels" steps 1-4 with
 the name `calendar` and the hostname `cal.cqjro.ca` (put the UUID in both places
 in `modules/server/calendar.nix`, commit, switch). Until `calendar.json` exists
-the tunnel unit is skipped (not failed), and `https://cal.cqjro.ca/` is simply
-unreachable. Check: `curl -sI https://cal.cqjro.ca/.well-known/caldav` shows
+the tunnel unit is skipped (not failed) and `https://cal.cqjro.ca/` is simply
+unreachable; it does not start by itself when the file appears, so after
+installing it run `sudo systemctl restart cloudflared-tunnel-<uuid>` (or switch). Check: `curl -sI https://cal.cqjro.ca/.well-known/caldav` shows
 `301` with `Location: /radicale/`, and `curl -s -o /dev/null -w '%{http_code}\n'
 https://cal.cqjro.ca/radicale/` shows `401`.
 
