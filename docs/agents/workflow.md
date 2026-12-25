@@ -474,12 +474,12 @@ off). The helper runs outside the sandbox, in the host's mount namespace, where
 those bind mounts do not exist.
 
 **Exercised on a live thread** (2026-12-25, MENTICIDE, smoke step 44 in a
-Supervised thread; evidence in security.md): no card and no classifier refusal,
+Supervised thread and again in an Auto thread; evidence in security.md): no card and no classifier refusal,
 and the process scan found only the thread's own processes, so T3 does not hold
 the directory. The sandbox placeholders did not make the tree "not clean". The
 last call reported exit 1 with a `getcwd` error after `done`, which is the
 deleted cwd and not a failure: judge the run by the `done` line and the path
-being gone, never by the exit code. The same run in an Auto thread is pending.
+being gone, never by the exit code. Both runs passed with the same output.
 If the helper does refuse, say so in the reply and use the fallback.
 
 **Fallback (the human, from the main checkout)** when the helper refuses and the
