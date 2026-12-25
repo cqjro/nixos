@@ -154,6 +154,13 @@
 					# delivered by home-manager arrive as the "hm" plugin, hence the prefix.
 					"mcp__plugin_hm_nixos__nix"
 					"mcp__plugin_hm_nixos__nix_versions"
+					# caldav MCP (modules/scripts/caldav-mcp.py): reading the calendar is
+					# allowed; create_event/update_event are deliberately not listed, so
+					# they prompt (and delete_event is not registered unless the human
+					# turns it on in the MCP server's own settings file)
+					"mcp__plugin_hm_caldav__list_calendars"
+					"mcp__plugin_hm_caldav__list_events"
+					"mcp__plugin_hm_caldav__get_event"
 
 					# verification that needs no root (rebuild.sh stages that never
 					# activate; test/dry/revert/switch/push are ask rules below)
@@ -341,6 +348,7 @@
 					"Read(~/.gnupg/**)"
 					"Read(~/.config/gh/**)"
 					"Read(~/.config/rss-sync/**)"
+					"Read(~/.config/caldav-mcp/**)"
 					"Read(~/.config/agent-notify/**)"
 					"Read(~/.config/nix/nix.conf)"
 					"Read(~/.git-credentials)"

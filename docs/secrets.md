@@ -148,6 +148,8 @@ not let an agent read or touch that directory).
 | Miniflux admin password | `/var/lib/miniflux/admin.env` | Change in the web UI (Settings → Users); Miniflux only reads the file when the admin is first created, so it may go stale harmlessly (nothing else uses it) |
 | Miniflux API key for the `miniflux-rss-sync` unit (MENTICIDE) | `/var/lib/miniflux/api-token` | Settings → API Keys: create new, replace the file (README step 6), `systemctl restart miniflux-rss-sync`, delete the old key |
 | Miniflux API token (manual `rss-sync pull` on THEOCIDE) | `~/.config/rss-sync/api-token` | Settings → API Keys: create new, replace the file, delete the old key |
+| Radicale logins (calendar, MENTICIDE) | `/var/lib/radicale/users` (htpasswd, bcrypt) | Re-run the README "Calendar" `htpasswd` line for that user after deleting its old line (`sudo sed -i '/^<login>:/d' /var/lib/radicale/users`), `systemctl restart radicale`; there are no app passwords, so whatever holds a login (a phone, Open Sunsama) is rotated by changing that password |
+| `agent` login for the caldav MCP server (THEOCIDE) | `~/.config/caldav-mcp/credentials` | Rotate the `agent` line in `/var/lib/radicale/users`, then recreate the file (README "Calendar") |
 | Linkwarden `NEXTAUTH_SECRET` | `/var/lib/linkwarden/nextauth-secret` | `openssl rand -base64 32` into the file, restart the unit (everyone is logged out) |
 | Linkwarden `POSTGRES_PASSWORD` | `/var/lib/linkwarden/postgres-password` | `ALTER USER … PASSWORD …` in Postgres, update the file, restart |
 | Actual Budget server password | in the Actual UI | Settings → Change server password; file-level encryption keys are separate and cannot be rotated retroactively |

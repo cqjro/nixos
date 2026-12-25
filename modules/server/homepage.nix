@@ -67,6 +67,13 @@
 							};
 						}
 						{
+							"Calendar" = {
+								href = "https://cal.cqjro.ca";
+								description = "CalDAV calendar";
+								icon = "radicale";
+							};
+						}
+						{
 							"TubeHaus" = {
 								href = "https://tube.cqjro.ca";
 								description = "YouTube client";
