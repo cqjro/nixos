@@ -20,8 +20,8 @@ description: Merge an approved PR for this NixOS flake (squash) and hand the hum
    new generation next to the PR title.
 5. Clean up your own worktree without asking, once the PR is MERGED (workflow.md,
    "After a merge"): `git status` clean and `headRefOid` equal to `HEAD`, delete
-   the `result*` links, `unwatch_pull_request`, then `git worktree remove
-   --force <path>` and `git branch -D <branch>` against the common `.git`. Say
-   what was removed. If a step is blocked, name the restriction and give the
+   the `result*` links, `unwatch_pull_request`, then the plain `git worktree
+   remove --force <path>` and `git branch -D <branch>` (untested until the
+   first merge after the PR that added this step). Say what was removed. If a step is blocked, name the restriction and give the
    human the one command; that is the only case it goes to them. Never touch
    another thread's worktree or branch.

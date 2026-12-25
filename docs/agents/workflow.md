@@ -394,10 +394,12 @@ asking, as soon as the PR is MERGED. In this order:
    (ignore the sandbox `/dev/null` placeholders, which are never staged).
 2. Delete the `result*` symlinks in the worktree (they are GC roots).
 3. `unwatch_pull_request`.
-4. Remove the worktree and the branch: `git worktree remove --force <path>`,
-   then `git branch -D <branch>`, run against the repo's common `.git` (the
-   main checkout is hidden from the sandbox; use `git --git-dir=<common git
-   dir>`, from `git rev-parse --git-common-dir`). Say what was removed.
+4. Remove the worktree and the branch with the plain commands the guard's
+   rules match: `git worktree remove --force <path>`, then `git branch -D
+   <branch>`. The main checkout is hidden from the sandbox and the first
+   command deletes the shell's own directory, so if the second finds no
+   repository, that is the block to report, not something to route around.
+   Say what was removed.
 
 Only the thread's own worktree and branch, never another thread's. The guard
 asks on `worktree remove` and `branch -D` ([security.md](security.md)): the
