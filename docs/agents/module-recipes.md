@@ -12,7 +12,7 @@ Cloudflare tunnel. Follow the existing modules (`linkwarden.nix`,
 
 1. **Pick a free local port** (in use: glance 8081, homepage 8082, linkwarden 8083,
    miniflux 8084, reactflux 8085, abt sidecar 8086, t3code 8088, ntfy 8089,
-   beszel 8090, paperless 8091, tubehaus 8092) and a `*.cqjro.ca` hostname. Bind the app to
+   beszel 8090, paperless 8091, tubehaus 8092, obsidian 8093) and a `*.cqjro.ca` hostname. Bind the app to
    `127.0.0.1:<port>` (nginx's `defaultListen` when reverse-proxying static
    content), never `0.0.0.0`.
 
