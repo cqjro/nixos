@@ -57,6 +57,7 @@
 						sioyek # academic PDF viewer
 						spicetify # patched Spotify (heavy: see docs/hosts/CHRONOCIDE.md)
 						nixdatifier # generations/diff tray app + CLI
+						inputs.self.modules.homeManager."stirling-pdf" # PDF toolkit (bundled JVM; heavy: see docs/hosts/CHRONOCIDE.md)
 					];
 			};
 			useUserPackages = true;
