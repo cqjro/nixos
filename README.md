@@ -74,7 +74,7 @@ modules/
 │   ├── languages/     #   latex, language toolchains
 │   └── terminal/      #   zsh, ghostty, nvim, starship, yazi, btop, nom, ...
 ├── scripts/           # Helper scripts (window focus, pip move, keybind cheatsheet, theme-shots)
-├── server/            # MENTICIDE services: paperless, beszel, glance, homepage, actual-budget, linkwarden, miniflux, reactflux, tubehaus, cloudflared, tailscale, youtube
+├── server/            # MENTICIDE services: paperless, beszel, glance, homepage, actual-budget, linkwarden, miniflux, reactflux, tubehaus, open-sunsama, cloudflared, tailscale, youtube
 ├── system/            # System-level config: games, minecraft, bigscreen, waydroid, ios-sideloading, tether, flatpak, rss-sources...
 └── theme/             # Everything color-related
     └── webstyling/    #   Per-site CSS themes for the browser
@@ -242,6 +242,16 @@ matches the rest of the config out of the box.
   sync (a path allowlist in the module, everything else answers 404), never
   video; the desktop app is installed on the non-server hosts (`tubehaus-app`).
   Limits and the first-start steps are in [TubeHaus](#tubehaus).
+- **Open Sunsama** (`tasks.cqjro.ca` web, `tasks-api.cqjro.ca` API and MCP,
+  `modules/server/open-sunsama.nix`) — a self-hosted daily planner and
+  time-blocking task manager with a REST API, an MCP server (47 tools) and
+  Google/Outlook/iCloud/CalDAV calendar sync. Built from source in Nix (no
+  upstream image): a Node API on `127.0.0.1:8095` using a dedicated database in
+  the shared PostgreSQL, and the web app as static files behind nginx on
+  `127.0.0.1:8094`. Personal use only (upstream's license is non-commercial).
+  Registration closes after the first account, and the MCP endpoint needs a
+  credential on every request. Steps, MCP and calendar details are in
+  [Open Sunsama](#open-sunsama).
 - **System niceties** — Opt-in experimental features, auto-optimised store,
   Flatpak support, Minecraft + game launchers, Waydroid, iOS sideloading
   toolchain, `mtkclient`/`rockbox-utility` gadget firmware "doodads", and
@@ -372,6 +382,10 @@ Code, with `gh` for GitHub. T3 Code's window snapshots work on Hyprland because
 - **mcp-nixos** (`mcp-servers.nix`) — real NixOS / Home Manager / nixpkgs
   package, option and version data over MCP instead of guessed attribute names,
   delivered to Claude Code via `programs.mcp` + `enableMcpIntegration`.
+  The same file registers **Open Sunsama's** stdio MCP server (tasks, time
+  blocks, ideas, read-only calendar events) against the self-hosted API; its
+  API key is read from `~/.config/open-sunsama/api-key` at start, which agents
+  cannot read ([Open Sunsama](#open-sunsama)).
 - **Rebuilds** — agents run `./rebuild.sh check|eval|build HOST` freely (silent
   on success without a terminal; the log is `.log/nixos-build.log`).
   `test`/`dry`/`switch` need your approval in T3 *and* your password in a GUI
@@ -704,7 +718,9 @@ cloudflared tunnel create tubehaus
 ```
 
 Copy each UUID into the matching `tunnels."<uuid>" = { credentialsFile = ...; }`
-in `modules/server/{paperless,glance,beszel,miniflux,reactflux,tubehaus}.nix`.
+in `modules/server/{paperless,glance,beszel,miniflux,reactflux,tubehaus,open-sunsama}.nix`
+(`open-sunsama.nix` still holds a placeholder UUID: its steps and their order are
+in [Open Sunsama](#open-sunsama)).
 
 ### 3. Install the credentials file where Nix expects it
 
@@ -717,7 +733,7 @@ rm ~/.cloudflared/<uuid>.json   # the copy in your home is the tunnel's secret t
 
 (`credentialsFile` paths used by the modules: `paperless.json`, `glance.json`,
 `beszel.json`, `linkwarden.json`, `actual-budget.json`, `miniflux.json`,
-`reactflux.json`, `tubehaus.json`.)
+`reactflux.json`, `tubehaus.json`, `open-sunsama.json`.)
 
 ### 4. Add DNS CNAME records (Cloudflare dashboard → DNS)
 
@@ -734,6 +750,8 @@ For each app hostname add a **CNAME** pointing at `<tunnel-uuid>.cfargotunnel.co
 | Miniflux | `feed.cqjro.ca` |
 | ReactFlux | `flux.cqjro.ca` |
 | TubeHaus | `tube.cqjro.ca` (local port `8092`) |
+| Open Sunsama (web) | `tasks.cqjro.ca` (local port `8094`) |
+| Open Sunsama (API + MCP) | `tasks-api.cqjro.ca` (local port `8095`) |
 
 The ingress rules in the Nix modules handle the traffic; DNS is the only thing
 you manage in the dashboard (no `certificateFile` is used here).
@@ -767,7 +785,8 @@ unset P
 (Linkwarden additionally wants `/var/lib/linkwarden/nextauth-secret` and
 `postgres-password`, and Actual Budget stores its data in `/var/lib/actual`.
 ReactFlux needs no secrets — it's static files served by nginx; the browser
-talks straight to the Miniflux API (CORS is enabled on Miniflux's side).)
+talks straight to the Miniflux API (CORS is enabled on Miniflux's side).
+Open Sunsama's three generated secrets are created in its own section.)
 
 ### 6. Rebuild and log in once
 
@@ -788,6 +807,8 @@ ssh <server> systemctl restart cloudflared-tunnel-*.service
 - TubeHaus → first-start setup first (see [TubeHaus](#tubehaus)). `https://tube.cqjro.ca`
   is the **sync endpoint for the apps** and answers 404 in a browser by design;
   the web UI is `http://localhost:8092` through an SSH tunnel or over Tailscale.
+- Open Sunsama → create its secrets and the first account **before** the tunnel
+  exists (see [Open Sunsama](#open-sunsama)); then `https://tasks.cqjro.ca`.
 
 The feed-sync unit (`miniflux-rss-sync`) needs its own Miniflux API key (Settings
 → API Keys, description e.g. "rss-sync MENTICIDE"), stored where only the
@@ -990,6 +1011,190 @@ That is a limit of the app (Compose/Skiko on AWT has no native Wayland backend),
 and the global `xwayland.force_zero_scaling` is not worth setting for it, since it
 would make every other XWayland app tiny.
 
+### Open Sunsama
+
+`modules/server/open-sunsama.nix`, packages in `modules/server/_open-sunsama/`,
+[upstream](https://github.com/kaijiabo/open-sunsama) (renamed from
+`ShadowWalker2014/open-sunsama`; pinned to tag `v1.2.10`). A daily planner and
+time-blocking task manager: tasks by day, subtasks, time blocks, "ideas" boards,
+a focus timer, calendar sync, a REST API and an MCP server. **License:** a custom
+*non-commercial* one (personal use is allowed; do not use it commercially).
+
+**What runs.** Upstream publishes no image, so everything is built in Nix
+(`package.nix`; a MENTICIDE closure is built on THEOCIDE, never on MENTICIDE):
+
+| Piece | What | Where |
+| --- | --- | --- |
+| `open-sunsama-api` (systemd) | the Hono/Node 24 API, WebSocket, PG Boss job queue, MCP endpoint; dedicated user `open-sunsama` | `127.0.0.1:8095` |
+| nginx virtual host | the web app (Vite build) as static files, SPA fallback | `127.0.0.1:8094` |
+| database `opensunsama` | in MENTICIDE's existing PostgreSQL 18 (own role, owner of the database, SCRAM password over loopback) | `127.0.0.1:5432` |
+| `open-sunsama-db-password` (oneshot) | sets that role's password from a credential file, before the API starts | |
+| Cloudflare tunnel | `tasks.cqjro.ca` → web, `tasks-api.cqjro.ca` → API (MCP, OAuth, WebSocket) | placeholder UUID, see below |
+
+Redis is **not** deployed: upstream's compose file starts one only for WebSocket
+fan-out between several API replicas, and with `REDIS_URL` unset the API
+broadcasts events directly, which is right for one process. The shared
+PostgreSQL is reused instead of a second Postgres container (a dedicated
+database and role, nothing shared with linkwarden/miniflux/paperless).
+
+**Two small, opt-in patches** change upstream (each does nothing unless its
+environment variable is set; the module sets both): `SINGLE_USER=true` closes
+`POST /auth/register` once one account exists (upstream has no way to close
+sign-up, and every account can make the server send CalDAV requests to a URL it
+chooses, so an open sign-up on a public hostname would be an SSRF door into
+MENTICIDE's loopback services); `LISTEN_HOST=127.0.0.1` binds the API to loopback
+(upstream listens on every interface). Separately, the database password goes in
+`PGPASSWORD`, not in `DATABASE_URL`, because PG Boss logs the first 50 characters
+of the URL.
+
+**Footprint on MENTICIDE** (measured on THEOCIDE with the same build, a fresh
+PostgreSQL 18 and no load; the units cap it): the API is ~310 MB resident
+(333 MB peak) and 0.07 % of one core idle; PostgreSQL adds 9 connections (tens of
+MB, it shares the existing instance); nginx is negligible. `MemoryHigh=576M`,
+`MemoryMax=768M`, `CPUWeight=50`. Disk: API closure 329 MiB (it includes Node 24),
+web 28 MiB, an empty database ~44 MB. The one-time dependency download (bun's
+package cache for upstream's whole workspace, including its mobile apps) is a
+940 MB fixed-output derivation that exists on the build machine only; it is not
+part of the MENTICIDE closure.
+
+**First-time setup** (order matters: the first account to register owns the
+instance, so do it before the public hostnames exist). Run these one at a time:
+
+1. Merge, then `./rebuild.sh switch MENTICIDE` (the API and the password unit are
+   skipped, not failed, until the files in step 2 exist; the tunnel unit is
+   skipped until step 5).
+2. Create the three secrets. They are generated and piped straight into the
+   file, so the values appear on no command line, in no history and nowhere on
+   screen:
+
+   ```bash
+   openssl rand -base64 48 | sudo install -m 600 -o root -g root /dev/stdin /var/lib/open-sunsama/jwt-secret
+   openssl rand -hex 32    | sudo install -m 600 -o root -g root /dev/stdin /var/lib/open-sunsama/calendar-key
+   openssl rand -hex 24    | sudo install -m 600 -o root -g root /dev/stdin /var/lib/open-sunsama/db-password
+   sudo systemctl restart open-sunsama-db-password open-sunsama-api
+   ```
+
+   Back up `calendar-key` with the database: stored calendar credentials cannot
+   be decrypted without it. Replacing `jwt-secret` logs everyone out.
+3. Check it is up: `systemctl status open-sunsama-api`,
+   `curl -s http://127.0.0.1:8095/health`.
+4. Register the account on MENTICIDE itself (loopback, so it never crosses the
+   tunnel). The password is typed at a hidden prompt and goes to `curl` on stdin:
+
+   ```bash
+   printf 'Open Sunsama email: '; read -r E; printf 'Password: '; read -rs P; echo
+   printf '{"email":"%s","password":"%s","name":"cqjro"}' "$E" "$P" | curl -sS -X POST http://127.0.0.1:8095/auth/register -H 'content-type: application/json' --data-binary @-
+   unset E P
+   ```
+
+   A second attempt answers `403 Registration is closed on this server`. There is
+   no email service, so there is no password-reset mail: change the password in
+   Settings while logged in, and keep it in your password manager.
+5. Create the tunnel and DNS (README steps 1-4 above): `cloudflared tunnel create
+   open-sunsama` (no `sudo`), put its UUID in `tunnelId` in
+   `modules/server/open-sunsama.nix`, install the credentials as
+   `/var/lib/cloudflared/open-sunsama.json`, add **two** proxied CNAMEs
+   (`tasks` and `tasks-api`) to `<uuid>.cfargotunnel.com`, rebuild and switch.
+6. Open `https://tasks.cqjro.ca` and log in.
+
+**Public exposure.** The API host answers anonymous callers only at the login,
+refresh, OAuth-discovery and OAuth-token routes (and returns `401` with a
+`WWW-Authenticate` header at `/mcp`); everything else needs a JWT, an API key
+or an OAuth token. Sign-up is closed (above). There is no rate limit on
+`/auth/login`, so use a long password. `/oauth/register` (RFC 7591 dynamic client
+registration) is open by design, as MCP clients need it; it only creates client
+rows. Cloudflare Access in front of the **web** host is possible; do not put it
+in front of the API host, or agents and MCP clients cannot reach `/mcp`.
+
+#### MCP for agents
+
+Verified against the built server (not the docs): the API serves a **stateless
+Streamable HTTP** MCP endpoint at `POST https://tasks-api.cqjro.ca/mcp`, with
+**47 tools** at v1.2.10 (the "24/47/51" figures online are other versions):
+
+| Area | Tools |
+| --- | --- |
+| tasks (9) | `list_tasks` `get_task` `create_task` `update_task` `complete_task` `uncomplete_task` `delete_task` `schedule_task` `reorder_tasks` |
+| subtasks (5) | `list_subtasks` `create_subtask` `toggle_subtask` `update_subtask` `delete_subtask` |
+| time blocks (7) | `list_time_blocks` `get_time_block` `create_time_block` `update_time_block` `delete_time_block` `link_task_to_time_block` `get_schedule_for_day` |
+| calendar (1) | `list_calendar_events` (**read-only**) |
+| ideas (22) | boards, columns, ideas and idea subtasks: list/create/update/delete/reorder, plus `get_idea`, `bulk_ideas`, `promote_idea` (idea → task) |
+| user (2) | `get_user_profile` `update_user_profile` |
+
+*Authentication.* Both routes work self-hosted: an **API key** (`X-API-Key:
+os_…` or `Authorization: Bearer os_…`, created in Settings → API Keys with the
+scopes you choose) and **OAuth 2.1 with PKCE** (the discovery documents at
+`/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server`
+name `https://tasks-api.cqjro.ca` as issuer, dynamic client registration is on,
+and the consent screen is the web app's `/oauth-consent`). OAuth is what a
+claude.ai or ChatGPT *connector* uses: add `https://tasks-api.cqjro.ca/mcp` as a
+custom connector and sign in. Every tool call runs through the normal REST routes
+with the caller's own credential, so scopes apply (a key without `tasks:write`
+cannot call `create_task`). The API key route is enough for everything below.
+
+*Claude Code on THEOCIDE* (registered in `modules/home-manager/ai-tools/mcp-servers.nix`):
+the stdio server (`open-sunsama-mcp`, built from upstream's `mcp/` package) is
+started by a wrapper that reads the key from `~/.config/open-sunsama/api-key`
+and points it at `https://tasks-api.cqjro.ca`. The key is never in the store or
+the config, and agents cannot read that directory (`Read(~/.config/open-sunsama/**)`
+is denied in the managed policy). Create the key once, after logging in:
+Settings → API Keys → New key, scopes `tasks:*`, `time-blocks:*`, `ideas:*`,
+`calendar:read`, `user:read` (leave `user:write`, `integrations:*` off unless you
+want agents to edit the profile; `user:write` is also the scope that lets a key
+create calendar events), then:
+
+```bash
+mkdir -p ~/.config/open-sunsama && chmod 700 ~/.config/open-sunsama
+printf 'Open Sunsama API key: '; read -rs K; echo
+printf '%s' "$K" | install -m 600 /dev/stdin ~/.config/open-sunsama/api-key
+unset K
+```
+
+Restart Claude Code (the server shows as `open-sunsama`). Any other MCP client
+that can send headers uses the HTTP endpoint instead, with `X-API-Key` read from
+that client's own secret store.
+
+#### Calendar sync
+
+Read from `apps/api/src/services/calendar-providers/` and exercised end to end
+against a real Radicale 3.9.3 on loopback (2026-12-25): **generic CalDAV works
+with no patch**, two-way.
+
+- Google and Outlook need OAuth client IDs you create yourself
+  (`GOOGLE_CLIENT_ID/SECRET`, `MICROSOFT_CLIENT_ID/SECRET` in the API
+  environment; not configured here). The **iCloud** provider is plain CalDAV with
+  Basic auth, and its connect form has an optional **CalDAV URL** (the API field
+  `caldavUrl`, stored per account), so it talks to any CalDAV server (Radicale,
+  Baikal, Nextcloud, Fastmail…). The calendar settings' *iCloud* dialog: email,
+  password, and the server URL (e.g. `http://127.0.0.1:8096/` for a Radicale or
+  Baikal on MENTICIDE: the API runs on the host, so loopback works).
+- The account shows as provider "icloud", and the **username must be an email
+  address** (the form validates `email`): give the CalDAV server a user such as
+  `you@cqjro.ca`.
+- *Pull:* every connected calendar is re-read about every 15 minutes (a job runs
+  every 5 minutes and syncs accounts older than 15), or on demand
+  (`POST /calendar/accounts/:id/sync`, the "sync" button). Events made in another
+  CalDAV client appeared after a sync.
+- *Push:* events you create, edit or delete **in Open Sunsama's calendar view**
+  are written to the server first (a new `.ics`, `SEQUENCE` bumped on edit,
+  recurrence rules preserved, delete removes it).
+- What does **not** sync: time blocks and tasks stay inside Open Sunsama (they
+  are not written to the CalDAV calendar), and the MCP calendar tool is
+  read-only (`list_calendar_events`; no create, update or sync tool). An agent
+  can plan time blocks around the calendar's events, not edit the calendar.
+- A Radicale/Baikal on `127.0.0.1:8096` (the calendar thread's) needs nothing in
+  this module. Nothing here touches the calendar server's own configuration.
+
+#### Operating notes
+
+- Logs: `journalctl -u open-sunsama-api`. Version bump: change `rev`, `version`
+  and `srcHash` in `_open-sunsama/config.nix`, set `outputHash` of `bunDeps` in
+  `package.nix` to a fake hash, build, paste the real one; check that the two
+  `.patch` files still apply.
+- Backup: `sudo -u postgres pg_dump opensunsama` plus the three secret files.
+- The desktop client is a separate change (Tauri app built from this same
+  source with the API URL baked in).
+
 ### T3 Code on MENTICIDE
 
 Agents can run on either machine because **each machine runs its own T3 server**
@@ -1153,6 +1358,8 @@ across rebuilds.
 | `/var/lib/tubehaus{,/data,/warp}` | `root:root` | 0700 | the TubeHaus containers (rootful podman; library, accounts, WARP registration) |
 | `/var/lib/tubehaus-sync` | `tubehaus-sync:tubehaus-sync` | 0700 | tubehaus-playlist-sync |
 | `/var/lib/tubehaus-sync/password` | `tubehaus-sync:tubehaus-sync` | 0600 | tubehaus-playlist-sync (via credential) |
+| `/var/lib/open-sunsama` | `open-sunsama:open-sunsama` | 0700 | open-sunsama-api (holds only the three files below; the data is in PostgreSQL) |
+| `/var/lib/open-sunsama/{jwt-secret,calendar-key,db-password}` | `root:root` | 0600 | open-sunsama-api and open-sunsama-db-password (via `LoadCredential`) |
 | `/var/lib/t3code` | `t3code:t3code` | 0700 | t3code (incl. `.claude/` login and `.config/gh/hosts.yml` token) |
 
 Admin access is via `sudo` (`cairo` is in `wheel`) — keep the service dirs at

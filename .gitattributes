@@ -1,0 +1,3 @@
+# A patch file keeps its own whitespace: a blank context line is a single space,
+# which `git diff --check` (rebuild.sh check) would otherwise report.
+*.patch whitespace=-trailing-space,-blank-at-eof
