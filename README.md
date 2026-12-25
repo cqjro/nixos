@@ -361,7 +361,8 @@ Code, with `gh` for GitHub. T3 Code's window snapshots work on Hyprland because
   `claude-guard` hook blocks dangerous commands (secret paths, `curl | sh`,
   force pushes, `tailscale serve`, firmware reads). Branch commits, `gh pr
   create`, `gh issue close` and `rebuild.sh check|eval|build` run without a
-  prompt; `sudo`, `rebuild.sh switch|test|push`, `git push`, commits on
+  prompt, as does `worktree-cleanup` (a merged thread removes its own worktree and
+  branch); `sudo`, `rebuild.sh switch|test|push`, `git push`, commits on
   `master` and `gh pr merge` ask. Only hooks from the managed policy run. A second hook,
   `secret-guard`, blocks a message or tool call that carries a key or token and
   guards the T2 firmware paths (on THEOCIDE and MENTICIDE; `docs/secrets.md`).
@@ -487,6 +488,12 @@ become GitHub issues and `auto/<slug>` worker branches with PRs; nothing pulls o
   `modules/theme/theme-shots.nix`). Details, limits and the trust assumptions:
   [`docs/agents/theme-shots.md`](docs/agents/theme-shots.md) and
   `docs/agents/security.md`.
+- `modules/scripts/worktree-cleanup.sh` — lets a merged agent thread remove its own
+  worktree, `result*` links and local branch (an excluded, allow-listed command at
+  `/run/current-system/sw/bin/worktree-cleanup`, packaged by
+  `modules/home-manager/ai-tools/worktree-cleanup.nix`; one path argument, refuses unless
+  everything is in `origin/master`). `worktree-cleanup-test.sh` runs it against throwaway
+  repositories. See `docs/agents/security.md` and `docs/agents/workflow.md`.
 - `modules/scripts/theme-shots-compare.sh` — builds the RAW/OLD/NEW comparison set
   (per-page PNGs, `INDEX.md`, `VIEWPORT-COMPARISON.md`) that every site-styling thread
   hands over; run by hand, not packaged. See "Review deliverable" in

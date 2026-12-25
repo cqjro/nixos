@@ -98,6 +98,15 @@
 				# script confines Firefox itself (PAC allowlist), see
 				# docs/agents/security.md, "theme-shots runs unsandboxed". Do not widen.
 				"/run/current-system/sw/bin/theme-shots *"
+				# worktree-cleanup (modules/home-manager/ai-tools/worktree-cleanup.nix, both
+				# hosts): removes the CALLING thread's own merged worktree, its result* links
+				# and its local branch, which the sandbox cannot do (read-only bind mounts,
+				# hidden ~/.t3/worktrees). Absolute path into the root-owned system profile.
+				# Exactly one path argument (claude-guard enforces the shape); the script
+				# validates it: under ~/.t3/worktrees/<project>/<name>, the caller's cwd inside
+				# it, tree clean, everything already in origin/master, branch gone from origin.
+				# See docs/agents/security.md, "worktree-cleanup runs unsandboxed". Do not widen.
+				"/run/current-system/sw/bin/worktree-cleanup *"
 				# gh and git's network commands need the token in ~/.config/gh
 				"gh *"
 				"git push *"
@@ -159,6 +168,9 @@
 					# before/after screenshots of the generated Zen CSS; plain command,
 					# absolute path (docs/agents/theme-shots.md)
 					"Bash(/run/current-system/sw/bin/theme-shots *)"
+					# remove the calling thread's own merged worktree; one plain path argument
+					# (docs/agents/security.md, "worktree-cleanup runs unsandboxed")
+					"Bash(/run/current-system/sw/bin/worktree-cleanup *)"
 					"Bash(bash -n *)"
 					"Bash(nixos-rebuild build *)"
 					"Bash(nixos-rebuild list-generations *)"

@@ -308,7 +308,12 @@ pairing and T3 on MENTICIDE: [`docs/agents/t3-claude.md`](docs/agents/t3-claude.
 - Allowed without a prompt: `git add`/`commit` on a branch, `gh pr create`,
   `gh issue create|close` (close only when the human or the task asks),
   `./rebuild.sh check|eval|build|generations`,
-  `nix eval|build`. Human-approved: `switch`, `test`, `dry`, `revert`, `push`,
+  `nix eval|build`, and, as the last shell command of a merged thread,
+  `/run/current-system/sw/bin/worktree-cleanup <own worktree path>` (one plain
+  absolute path; removes only that worktree, its `result*` links and its
+  branch once everything is in `origin/master`;
+  [workflow.md](docs/agents/workflow.md#after-a-merge-clean-up-your-own-worktree)).
+  Human-approved: `switch`, `test`, `dry`, `revert`, `push`,
   `git push`, commits on `master`, `gh pr merge|comment|update-branch`,
   `gh api` and `sudo`. No passwordless sudo for `nixos-rebuild`; never run
   `gh issue delete` (denied; the human runs it) or

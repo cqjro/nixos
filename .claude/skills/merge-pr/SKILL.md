@@ -19,9 +19,13 @@ description: Merge an approved PR for this NixOS flake (squash) and hand the hum
    and keep console access). Afterwards `./rebuild.sh generations` shows the
    new generation next to the PR title.
 5. Clean up without asking, once the PR is MERGED (workflow.md, "After a
-   merge"): `git status` clean and `headRefOid` equal to `HEAD`, delete the
-   `result*` links, `unwatch_pull_request`, then `git switch --detach
-   origin/master` and `git branch -D <branch>`. A thread cannot remove its own
-   worktree (verified 2026-12-25: `Device or resource busy`), so give the human
-   the path and `git worktree remove --force <path>` as one **You** step. Never
-   touch another thread's worktree or branch.
+   merge"): `unwatch_pull_request`, then, as the thread's last shell command,
+   run `/run/current-system/sw/bin/worktree-cleanup <absolute path of your
+   worktree>` as a plain command. It refuses unless the tree is clean and
+   everything is in `origin/master`, then removes the `result*` links, the
+   worktree and the local branch, one line each. On `refused: …` fix what it
+   names and run it again; if the reason is not yours to fix (or the helper is
+   not switched yet; the sandbox cannot do it itself, verified 2026-12-25:
+   `Device or resource busy`), give the human the path and `git worktree remove
+   --force <path>` as one **You** step. Never touch another thread's worktree
+   or branch.

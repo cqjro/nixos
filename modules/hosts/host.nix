@@ -41,6 +41,8 @@ inputs.self.modules.nixos.games
 				inputs.self.modules.nixos.keyring
 				inputs.self.modules.nixos.claude-code-policy
 				inputs.self.modules.nixos."theme-shots"
+				inputs.self.modules.nixos."worktree-cleanup"
+				{ worktree-cleanup.mainCheckout = "/home/cairo/.nixos"; }
 				inputs.self.modules.nixos."secret-guard"
 				inputs.self.modules.nixos."agent-notifications"
 				{ agent-notifications.desktop = true; }
@@ -163,6 +165,8 @@ inputs.self.modules.nixos.games
 				inputs.self.modules.nixos.t3code
 				inputs.self.modules.nixos."menticide-clone-ff"
 				inputs.self.modules.nixos."schedule-precheck"
+				inputs.self.modules.nixos."worktree-cleanup"
+				{ worktree-cleanup.mainCheckout = "/var/lib/t3code/nixos"; }
 				inputs.self.modules.nixos.claude-code-policy
 				inputs.self.modules.nixos."secret-guard"
 				inputs.self.modules.nixos."agent-notifications"
