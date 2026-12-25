@@ -50,6 +50,7 @@
 						t3code # Super+O T (heavy: see docs/hosts/CHRONOCIDE.md)
 						proton-apps # Proton Mail (Super+O P), VPN, Pass
 						tubehaus-app # YouTube client (bundled JVM + mpv); syncs with tube.cqjro.ca
+						open-sunsama # Open Sunsama desktop (WebKitGTK, ~300-500 MB: close when idle); tasks.cqjro.ca
 						zathura # PDFs, ~30 MB
 						# added on request (2026-11-16)
 						inputs.self.modules.homeManager."github-cli" # gh as git's HTTPS credential helper
