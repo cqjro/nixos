@@ -27,7 +27,7 @@
 # network except one `git fetch --prune origin`.
 #
 # It refuses (exit 3, nothing changed) unless ALL hold, and fails closed on any doubt:
-#   1. the tree is clean: `git status --porcelain` lists nothing but the sandbox's empty
+#   1. the tree is clean and has no submodule/gitlink (the index is agent-writable): `git status --porcelain` lists nothing but the sandbox's empty
 #      placeholder entries (empty file, empty dir or /dev/null at a fixed list of
 #      names); an untracked file with content refuses (it would be lost). `result*`
 #      links and anything .gitignore'd (`.log/`) are deleted with the worktree;
@@ -42,11 +42,13 @@
 #   4. no process outside the caller's own process tree holds the directory (cwd, root,
 #      exe or an open file; checked for the user's processes, retried for a second).
 #
-# Actions, one line each: delete the top-level `result*` symlinks, `git worktree remove
-# --force`, and `git branch -D` of the branch that was checked out there (only if it
+# Actions, one line each: delete the top-level `result*` symlinks, the worktree directory
+# and its admin entry (see below), and `git branch -D` of the branch checked out there (only if it
 # still points at the commit checked in 2). It NEVER deletes any other branch and never
 # touches `master`/`main`, a branch checked out in another worktree, the main checkout,
-# a remote or a tag. It never uses `rm -rf`: if git cannot remove the worktree, it stops.
+# a remote or a tag. The directory is deleted with GNU `rm -rf --one-file-system` (race-safe: openat,
+# no symlink following), then its `.git/worktrees/<n>` entry; if that fails it stops and
+# keeps the entry and the branch.
 #
 # Exit: 0 done, 2 bad argument or environment, 3 refused (state is reported), 1 failure.
 
@@ -114,10 +116,16 @@ main_real=$(realpath -e -- "$MAIN") || die "main checkout $MAIN does not exist"
 # config, no fsmonitor or hooks, no prompts. Only the main repo's own config applies.
 genv=(env -i "PATH=$PATH" "HOME=$home" LC_ALL=C GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
 	GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
-	GIT_CONFIG_COUNT=3
+	GIT_CONFIG_COUNT=9
 	GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0=false
 	GIT_CONFIG_KEY_1=core.hooksPath GIT_CONFIG_VALUE_1=/dev/null
-	GIT_CONFIG_KEY_2=protocol.ext.allow GIT_CONFIG_VALUE_2=never)
+	GIT_CONFIG_KEY_2=protocol.ext.allow GIT_CONFIG_VALUE_2=never
+	GIT_CONFIG_KEY_3=diff.ignoreSubmodules GIT_CONFIG_VALUE_3=all
+	GIT_CONFIG_KEY_4=status.submoduleSummary GIT_CONFIG_VALUE_4=false
+	GIT_CONFIG_KEY_5=submodule.recurse GIT_CONFIG_VALUE_5=false
+	GIT_CONFIG_KEY_6=fetch.recurseSubmodules GIT_CONFIG_VALUE_6=false
+	GIT_CONFIG_KEY_7=gc.auto GIT_CONFIG_VALUE_7=0
+	GIT_CONFIG_KEY_8=maintenance.auto GIT_CONFIG_VALUE_8=false)
 g() { "${genv[@]}" git -C "$MAIN" "$@"; }
 
 # the origin must be the one constant URL (insteadOf rewrites are applied by get-url)
@@ -175,7 +183,12 @@ if sym=$(gw symbolic-ref -q HEAD); then
 fi
 head_oid=$(gw rev-parse --verify -q 'HEAD^{commit}') || refuse "HEAD is not a commit"
 
-# 1. tree clean (apart from the sandbox's empty placeholders)
+# 1. tree clean (apart from the sandbox's empty placeholders). The admin index is
+# agent-writable, so a forged gitlink (mode 160000) could make `git status` enter a
+# nested repository whose own config (a clean filter) would then run unsandboxed: the
+# repository has no submodules, so any gitlink in the index or in HEAD refuses.
+tracked=$(gw ls-files -s; gw ls-tree -r HEAD)
+[[ $'\n'$tracked != *$'\n160000 '* ]] || refuse "a submodule/gitlink is in the index or HEAD (this repository has none; refusing to let git status enter a nested repository)"
 dirty=()
 while IFS= read -r line; do
 	[[ -n $line ]] || continue
@@ -207,14 +220,14 @@ while IFS= read -r line; do
 		[[ $ok == 1 ]] && continue
 	fi
 	dirty+=("$line")
-done < <(gw -c core.quotePath=false --no-optional-locks status --porcelain=v1 --untracked-files=normal)
+done < <(gw -c core.quotePath=false --no-optional-locks status --porcelain=v1 --ignore-submodules=all --untracked-files=normal)
 if [[ ${#dirty[@]} -gt 0 ]]; then
 	printf 'worktree-cleanup: not clean: %s\n' "${dirty[@]:0:20}" >&2
 	refuse "the tree has changes or untracked files that would be lost (listed above)"
 fi
 
 # the one network step: current origin refs; a branch deleted on GitHub is pruned here
-g fetch --prune --no-tags --quiet origin || refuse "git fetch origin failed (offline, or the repository is no longer public)"
+g fetch --prune --no-tags --recurse-submodules=no --quiet origin || refuse "git fetch origin failed (offline, or the repository is no longer public)"
 master_oid=$(g rev-parse --verify -q 'refs/remotes/origin/master^{commit}') || refuse "origin/master is missing"
 
 # 2. HEAD adds nothing to origin/master (also true after a squash merge)
@@ -299,14 +312,24 @@ for r in "$wt"/result "$wt"/result-*; do
 done
 shopt -u nullglob
 
-g worktree remove --force -- "$wt" || {
-	echo "worktree-cleanup: git could not remove $wt; nothing else was deleted (no rm -rf fallback)" >&2
+# git's own recursive delete works by path (lstat, then opendir) and can be raced into following
+# a symlink swapped in by a process of the caller's own tree; GNU rm walks with openat and
+# O_NOFOLLOW and checks device/inode, so it is used for the contents. It stays on one
+# filesystem and never follows a symlink (a symlink at the top is removed, not entered).
+rm -rf --one-file-system -- "$wt" || {
+	echo "worktree-cleanup: could not delete everything in $wt; the admin entry and the branch were kept" >&2
 	exit 1
 }
 [[ ! -e $wt ]] || {
-	echo "worktree-cleanup: $wt still exists after git worktree remove" >&2
+	echo "worktree-cleanup: $wt still exists after the delete" >&2
 	exit 1
 }
+# the admin entry: still the directory that named this worktree, then gone with it
+[[ -d $admin && ! -L $admin && $admin == "$MAIN"/.git/worktrees/?* && $(<"$admin/gitdir") == "$wt/.git" ]] || {
+	echo "worktree-cleanup: $admin changed during the run; left in place (git worktree prune cleans it)" >&2
+	exit 1
+}
+rm -rf --one-file-system -- "$admin"
 say "removed worktree $wt"
 
 if [[ -n $branch ]]; then

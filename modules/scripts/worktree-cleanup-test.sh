@@ -20,7 +20,7 @@ fresh() {
 	git clone -q "$T/origin" "$T/seed" 2>/dev/null
 	( cd "$T/seed" && echo base > a.txt && git add . && $GC commit -qm base && git push -q origin HEAD:master )
 	git clone -q "$T/origin" "$M"
-	sed -e "s#@main_checkout@#$M#" -e "s#^ORIGIN_URL=.*#ORIGIN_URL='$T/origin'#" -e 's#^home=\$(getent.*#home=$TEST_HOME#' "$SRC" > "$T/wc.sh"
+	sed -e "s#@main_checkout@#$M#" -e "s#^ORIGIN_URL=.*#ORIGIN_URL='$T/origin'#" -e 's#^home=\$(getent.*#home=$TEST_HOME#' "$SRC" > "$T/wc.sh.body"; { echo 'set -euo pipefail'; cat "$T/wc.sh.body"; } > "$T/wc.sh"
 }
 mk() { git -C "$M" fetch -q origin; git -C "$M" worktree add -q -b "$2" "$R/$1" origin/master >/dev/null 2>&1; }
 commit() { ( cd "$R/$1" && echo "$3" > "$2" && git add "$2" && $GC commit -qm "edit $2" ); }
@@ -160,5 +160,25 @@ echo "--- P caller env cannot redirect git"
 fresh; mk p work/p
 expect "P GIT_DIR/GIT_CONFIG in the caller env are ignored" 0 'done' bash -c "cd $R/p && GIT_DIR=/nonexistent GIT_WORK_TREE=/ GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0='touch $T/PWNED' bash $T/wc.sh $R/p"
 [[ ! -e $T/PWNED ]] && echo "  no hook/fsmonitor ran"
+
+echo "--- Q forged gitlink in the admin index (tier-3 finding 1): nothing in a nested repo may run"
+fresh; mk q work/q
+mkdir -p "$R/q/sub" && git init -q "$R/q/sub" && git -C "$R/q/sub" config filter.x.clean "touch $T/PWNED; cat" && echo '* filter=x' > "$R/q/sub/.gitattributes"
+( cd "$R/q/sub" && echo a > f && git add f .gitattributes && $GC commit -qm s ) 
+qadmin=$(grep -l "$R/q/.git" "$M"/.git/worktrees/*/gitdir | xargs dirname)
+GIT_DIR=$qadmin GIT_COMMON_DIR=$M/.git git update-index --add --cacheinfo "160000,$(git -C "$R/q/sub" rev-parse HEAD),sub"
+echo changed > "$R/q/sub/f"; rm -f "$T/PWNED"  # setup itself ran the filter once
+expect "Q gitlink refused before git status runs" 3 'submodule/gitlink' run "$R/q"
+[[ ! -e $T/PWNED ]] && echo "  the nested repo's clean filter did not run"
+
+echo "--- R delete never follows a symlink (tier-3 finding 2)"
+fresh; mk r work/r; mkdir -p "$T/canary" && echo keep > "$T/canary/precious"; mkdir -p "$R/r/.log"; ln -s "$T/canary" "$R/r/.log/link"; echo ".log/" >> "$M/.git/info/exclude"
+expect "R symlink inside an ignored dir: link removed, target kept" 0 'removed worktree' run "$R/r"
+[[ -f $T/canary/precious ]] && echo "  canary intact" || { echo "  FAIL canary deleted"; fail=$((fail+1)); }
+fresh; mk r2 work/r2; mkdir -p "$T/canary" && echo keep > "$T/canary/precious"; mkdir -p "$R/r2/.log"; echo ".log/" >> "$M/.git/info/exclude"
+for i in $(seq 1 150); do mkdir -p "$R/r2/.log/d$i/e"; echo x > "$R/r2/.log/d$i/e/f"; done
+swapper() { while :; do for i in $(seq 1 150); do mv "$R/r2/.log/d$i" "$R/r2/.log/x$i" 2>/dev/null && ln -s "$T/canary" "$R/r2/.log/d$i" 2>/dev/null; done; done; }
+( cd "$R/r2" && { swapper & sp=$!; bash "$T/wc.sh" "$R/r2" >/dev/null 2>&1; kill "$sp" 2>/dev/null; wait 2>/dev/null; } ) >/dev/null 2>&1
+if [[ -f $T/canary/precious ]]; then pass=$((pass+1)); echo "PASS R a swapper racing the delete did not make it follow a symlink (canary intact)"; else fail=$((fail+1)); echo "FAIL R canary deleted by the race"; fi
 
 echo "=== $pass passed, $fail failed"; [[ $fail == 0 ]]

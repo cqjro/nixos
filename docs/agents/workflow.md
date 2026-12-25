@@ -424,8 +424,8 @@ order:
    On `refused: …` (exit 3) nothing was changed: read the reason, fix it if you
    can (a dirty tree, a branch still on `origin`, a process of yours that is not
    a child of the shell) and run it again; otherwise use the fallback below.
-   Exit 2 is a bad argument or environment, exit 1 a failure part-way (it never
-   falls back to `rm -rf`; the output says what was and was not deleted).
+   Exit 2 is a bad argument or environment, exit 1 a failure part-way (the output says what was and was not deleted; the branch is only deleted
+   after the directory is gone).
 
 **What the helper decides** (`modules/scripts/worktree-cleanup.sh`, rationale
 and attack surface in [security.md](security.md#worktree-cleanup-runs-unsandboxed)).
@@ -435,7 +435,7 @@ and refuses unless all of these hold, failing closed on any doubt:
 - the path is exactly `~/.t3/worktrees/<project>/<name>`, already a real path (no
   symlink, no `..`), owned by you, a linked worktree (`.git` is a file) that
   the main checkout lists in `git worktree list`; never the main checkout;
-- the tree is clean: `git status` shows nothing except the sandbox's empty
+- the tree is clean and has no submodule (a gitlink refuses): `git status` shows nothing except the sandbox's empty
   placeholder entries and `result*` links; **an untracked file with content
   refuses** (the force removal would delete it). Ignored files (`.log/`,
   `result*`) go with the worktree;
@@ -453,8 +453,9 @@ and refuses unless all of these hold, failing closed on any doubt:
   an editor, another agent). Retried for two seconds, because T3 itself may run a
   transient `git status` there.
 
-It then removes the top-level `result*` links (they are GC roots), `git worktree
-remove --force`, and `git branch -D` of the branch that was checked out there,
+It then removes the top-level `result*` links (they are GC roots), the worktree
+directory and its `.git/worktrees` entry (GNU `rm -rf --one-file-system`, which cannot be
+raced into following a symlink), and `git branch -D` of the branch that was checked out there,
 only if it still points at the commit it checked. It never deletes another
 branch, `master`/`main`, a branch checked out elsewhere, a tag or anything on the
 remote, and it never touches another thread's worktree.
