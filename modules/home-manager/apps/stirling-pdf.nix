@@ -9,6 +9,9 @@
 			# GTK3 on Wayland always draws its own title bar (GTK_CSD=0 is only
 			# honoured under X11), so run the app through XWayland, where the
 			# compositor draws the decoration and Hyprland/niri draw none.
+			# A look preference, not a registry workaround: drop the wrapper (use
+			# pkgs.stirling-pdf-desktop directly) if XWayland rendering gets worse or
+			# the title bar becomes acceptable.
 			(pkgs.symlinkJoin {
 				name = "stirling-pdf-desktop-no-csd";
 				paths = [ pkgs.stirling-pdf-desktop ];
