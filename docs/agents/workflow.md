@@ -408,10 +408,11 @@ order:
 1. `gh pr view <N> --json state,headRefOid`: `state` is `MERGED`, and
    `git status` shows no changes (ignore the sandbox `/dev/null`
    placeholders, which are never staged).
-2. `unwatch_pull_request`, and say what is left (the final reply and its `Path
-   to close` can be written now: step 3 deletes the directory your shell stands
-   in, so **it is the last tool call of the thread**; after it only
-   non-shell tools, such as T3's, still work).
+2. `unwatch_pull_request`, and say what is left. **Write the final reply and
+   its `Path to close` now, before step 3**: step 3 deletes the directory your
+   shell stands in, so **it is the last tool call of the thread**; after it only
+   non-shell tools, such as T3's, still work, and its own call may report exit 1
+   with a `getcwd` error after `done` (the shell's cwd is gone; not a failure).
 3. Run the helper, as a plain command with your worktree's absolute path as the
    only argument (the path is your `pwd`, `~/.t3/worktrees/<project>/<name>`):
 
@@ -472,12 +473,14 @@ paths, and T3 has no remove tool (`t3_worktree_*` only list, status and hand
 off). The helper runs outside the sandbox, in the host's mount namespace, where
 those bind mounts do not exist.
 
-**Not yet exercised on a live thread.** The helper was tested only against
-throwaway repositories (security.md, smoke steps 41-44). Whether the sandbox
-placeholders on the host are empty files, empty directories or `/dev/null`
-nodes, and whether T3 holds the directory open beyond a transient process, are
-checked by the first real run (smoke step 44); if it refuses for either reason,
-say so in the reply and use the fallback.
+**Exercised on a live thread** (2026-12-25, MENTICIDE, smoke step 44 in a
+Supervised thread; evidence in security.md): no card and no classifier refusal,
+and the process scan found only the thread's own processes, so T3 does not hold
+the directory. The sandbox placeholders did not make the tree "not clean". The
+last call reported exit 1 with a `getcwd` error after `done`, which is the
+deleted cwd and not a failure: judge the run by the `done` line and the path
+being gone, never by the exit code. The same run in an Auto thread is pending.
+If the helper does refuse, say so in the reply and use the fallback.
 
 **Fallback (the human, from the main checkout)** when the helper refuses and the
 reason is not yours to fix, or before the helper is switched:

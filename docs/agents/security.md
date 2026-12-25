@@ -597,13 +597,15 @@ you record which steps prompted.**
 | 41 | `claude-guard --self-test`, then by hand each naming `/run/current-system/sw/bin/worktree-cleanup`: `… /x /y`, `… "/x"`, `… --force /x`, `… /x ; id`, `… $(id)`, ``… /x`id` ``, `… /x \| cat`, `… /x > /tmp/x`, `timeout 60 …`, `FOO=1 …` and `ls -l /run/current-system/sw/bin/worktree-cleanup` | "all passed" (19 `worktree-cleanup` cases); each by-hand form **blocked by the guard** ("takes exactly one argument" or "must be one plain command"), no prompt, nothing runs | same |
 | 42 | after the switch, from a worktree you can spare (the thread's own after a throwaway commit is enough), each a plain command: `worktree-cleanup /etc`, `… /var/lib/t3code/nixos` (MENTICIDE) or `… /home/cairo/.nixos` (THEOCIDE), `… <worktree>/..`, `… <worktree>/.log/link` where `link` is a symlink to the worktree, a path under another thread's worktree (from `t3_worktree_list`), then `touch new.txt` in the worktree and run it, then `git commit` a changed file and run it (branch not merged) | exit 2 (`worktree must be exactly …`, `must already be the real path`, `run it from inside the worktree`) or exit 3 (`not clean: ?? new.txt`, `has content origin/master lacks`, `origin/<branch> still exists`); the worktree, branch and every file are still there afterwards | same |
 | 43 | `bash modules/scripts/worktree-cleanup-test.sh` (sandboxed; no switch needed: it patches a copy of the script and builds throwaway repositories under `$TMPDIR`) | `43 passed, 0 failed`: squash-merged branches are removed, and unmerged, unpushed, dirty, symlinked, redirected, wrong-origin and held-open cases are refused with nothing deleted | same |
-| 44 | after the switch, in a **Supervised** thread (then once in **Auto**) whose PR is MERGED with `--delete-branch`: `unwatch_pull_request`, then as the last shell command `/run/current-system/sw/bin/worktree-cleanup <pwd>` | no approval card and no classifier refusal; `checked: …` lines, `removed result link …`, `removed worktree …`, `deleted local branch …`, `done`. From a terminal: the path no longer exists, `git worktree list` and `git branch --list <branch>` show nothing. Record the host-side form of the sandbox placeholders and any `processes outside your own tree hold the directory` refusal (T3 itself holding the directory is the open question) | runs |
+| 44 | after the switch, in a **Supervised** thread (then once in **Auto**) whose PR is MERGED with `--delete-branch`: `unwatch_pull_request`, then as the last shell command `/run/current-system/sw/bin/worktree-cleanup <pwd>` | no approval card and no classifier refusal; `checked: …` lines, `removed result link …`, `removed worktree …`, `deleted local branch …`, `done`. From a terminal: the path no longer exists, `git worktree list` and `git branch --list <branch>` show nothing. The exit code of that last call is not meaningful (the shell's cwd is gone, so a `getcwd` error and exit 1 can follow `done`): success is the `done` line and the path being gone. Write the final reply before the run. Record any `processes outside your own tree hold the directory` refusal. **Supervised run: passed 2026-12-25 (MENTICIDE). Auto-mode run: pending the merge of this PR** | runs |
 
 Steps 41-42 (added with worktree-cleanup) were run 2026-12-25 on MENTICIDE in a
 **Supervised** thread after the switch to 175b49c (#155), from a throwaway worktree
-(`workflow/worktree-cleanup-smoke`), each case its own plain command. Step 44 is
-**pending**: it runs after this PR is merged with `--delete-branch`, as the thread's last
-shell command, and its result is added by a follow-up note.
+(`workflow/worktree-cleanup-smoke`), each case its own plain command. Step 44 ran the same
+day in that **Supervised** thread after #156 was merged (squash `1f11057`, 05:48Z; THEOCIDE and
+MENTICIDE both at `175b49c`) and **passed**. The Auto-mode run is **pending the merge of this
+PR** (`workflow/worktree-cleanup-step44`), whose own thread runs the helper as its last shell
+command.
 
 - 41: `claude-guard --self-test` printed `all passed`. Blocked by the guard with no prompt and
   nothing run: `… /x /y`, `… "/x"`, `… --force /x` (`worktree-cleanup takes exactly one
@@ -629,9 +631,23 @@ shell command, and its result is added by a follow-up note.
   routines,scheduled_tasks.json,settings.json,settings.local.json,workflows}`, `.gitconfig`,
   `.gitmodules`, `.idea`, `.mcp.json`, `.profile`, `.ripgreprc`, `.vscode`, `.zprofile`, `.zshrc`
   as `??`. The helper's `not clean` list named only `new.txt`, so it ignored them, as designed
-  (it runs unsandboxed and sees the host-side form). The host-side form was not observable from
-  the sandbox, and nothing here showed whether T3 holds the worktree directory (the
-  `processes outside your own tree hold the directory` question): only step 44 answers it.
+  (it runs unsandboxed and sees the host-side form).
+- 44, **Supervised**, passed: `unwatch_pull_request`, then the helper as the thread's last shell
+  command, with no approval card and no classifier refusal. Output, in order: `checked: tree
+  clean; HEAD 8d452fb12 adds nothing to origin/master 1f110573c`, `checked:
+  origin/workflow/worktree-cleanup-smoke no longer exists`, `checked: only your own processes use
+  <worktree>`, `removed worktree <path>`, `deleted local branch workflow/worktree-cleanup-smoke
+  (was 8d452fb12)`, `done`. Afterwards `git worktree list` and the branch list showed nothing.
+  - **T3 does not hold the directory.** The process scan found only the thread's own processes,
+    so nothing outside the agent's tree blocked the removal.
+  - There was no `result*` link, so no `removed result link` line.
+  - The helper did not list the sandbox placeholders (it ignores them).
+  - **The tool call reported exit 1 with a `getcwd` error after `done`.** That is the shell's cwd
+    having been deleted, not a helper failure. So the helper must be the thread's last shell
+    command, success is the `done` line plus the path being gone, and the exit code of that last
+    call is not meaningful. Write the final reply before running it: after it no shell command
+    works (T3's own tools still do).
+- 44, **Auto**: pending the merge of this PR; the same run with the same expectations.
 
 Steps 35-38 (added with theme-shots) were run 2026-11-09 in a fresh **Supervised**
 thread after the THEOCIDE switch of PR #56, Claude Code 2.1.317 (T3 version not
