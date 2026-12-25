@@ -50,7 +50,9 @@ may do.
   MENTICIDE build was tested there, so MENTICIDE threads are full repo threads (see
   [workflow.md](workflow.md#one-project-either-machine)). The clone is
   agent-writable: never point a privileged switch at it; the human switches
-  from their own checkout.
+  from their own checkout. The `menticide-clone-ff` timer keeps its `master`
+  fast-forwarded (anonymous fetch, no token; when it skips and why:
+  [workflow.md](workflow.md#checkouts)).
   - **Phone tokens and the terminal.** The T3 terminal on THEOCIDE gives a
     real tty (tested 2026-11-06: `tty && sudo -v` works), so the human can run
     `cd ~/.nixos && ./rebuild.sh switch THEOCIDE` from the phone as a plain

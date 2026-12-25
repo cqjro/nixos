@@ -1056,6 +1056,11 @@ MENTICIDE like one on THEOCIDE (every other host is eval-only there: only THEOCI
 code between machines: GitHub is the hub, a thread stays on the server that runs
 it, and a branch lives on one machine at a time (push, then fetch on the other).
 
+The clone stays current by itself: the `menticide-clone-ff` timer
+(`modules/server/menticide-clone-ff.nix`) fast-forwards its `master` to `origin/master`
+every 15 minutes and at boot, and skips (one journal line) unless the checkout is
+a clean `master`. See [workflow.md](docs/agents/workflow.md#checkouts).
+
 Agents never switch a host by themselves. `claude-guard` refuses
 `rebuild.sh switch|test|dry|revert|deploy` and `nixos-rebuild
 switch|boot|test|dry-activate` in Auto and Full access; an agent that needs one

@@ -161,6 +161,7 @@ inputs.self.modules.nixos.games
 				inputs.self.modules.nixos.reactflux
 				inputs.self.modules.nixos.tubehaus
 				inputs.self.modules.nixos.t3code
+				inputs.self.modules.nixos."menticide-clone-ff"
 				inputs.self.modules.nixos."schedule-precheck"
 				inputs.self.modules.nixos.claude-code-policy
 				inputs.self.modules.nixos."secret-guard"
