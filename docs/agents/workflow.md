@@ -229,6 +229,22 @@ result posts into the bound thread, then record the date here.
 - `~/.nixos` (main checkout) stays on `master` and clean. It is where the
   human switches from. Nothing pulls it automatically: `./rebuild.sh switch`
   fetches and fast-forwards `master` itself, and agents never touch it.
+- **MENTICIDE's clone (`/var/lib/t3code/nixos`, the project root) is kept
+  current by a timer.** Threads and skills read AGENTS.md, `rebuild.sh` and the
+  docs from it, and a clone left 39 commits behind (2026-12-24) kept sending the
+  human to run builds by hand after the fix was merged. `menticide-clone-ff`
+  (`modules/server/menticide-clone-ff.nix`, script
+  `modules/scripts/menticide-clone-ff.sh`) runs as `t3code` every 15 minutes and
+  at boot: an anonymous `git fetch` of `master` (the repo is public; no
+  credential is used) then `git merge --ff-only`. It never resets, checks out,
+  cleans, stashes or forces, and never touches linked worktrees. It **skips**,
+  logging one line (`journalctl -u menticide-clone-ff`), when the checkout is not
+  on `master`, has uncommitted changes to tracked files (untracked files are
+  fine), is mid-merge/rebase, has a git lock file, or has diverged from
+  `origin/master`; a failed fetch or merge fails the unit. So keep the root clean
+  on `master` (work in worktrees) and a skip means someone left it dirty. It
+  would stop working if the repo went private (it carries no token).
+  `systemctl start menticide-clone-ff` forces a run.
 - Work happens in T3 worktrees (`~/.t3/worktrees/.nixos/<branch>`), one per
   branch. `./rebuild.sh` operates on the checkout it lives in, so run it from
   the worktree. Uncommitted edits are not copied into new worktrees; push
