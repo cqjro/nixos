@@ -915,9 +915,14 @@ Create the first calendar from any client (iOS: Calendars → Add Calendar) or t
 Radicale page; a CalDAV client lists only calendars in its own account home.
 
 **Contacts.**
-- **Where they live.** Address books are `/var/lib/radicale/collections/collection-root/<login>/contacts/*.vcf`,
-  one vCard per file next to your calendars, so the git history (every change is a
-  commit; undo with `git revert`) and the `tar` backup below already cover them.
+- **Where they live.** Address books are
+  `/var/lib/radicale/collections/collection-root/<login>/contacts/`, one vCard file
+  per contact (the client names the files) next to your calendars, so the git
+  history (every change is a commit; undo with `git revert`) and the `tar` backup
+  below already cover them. The `contacts` book is created automatically when a
+  login first connects; if yours connected before this change was switched in,
+  create it once (hidden password prompt, no secret on the line):
+  `curl -u 'cairo@cal.cqjro.ca' -X MKCOL -H 'Content-Type: application/xml' --data '<mkcol xmlns="DAV:" xmlns:C="urn:ietf:params:xml:ns:carddav"><set><prop><resourcetype><collection/><C:addressbook/></resourcetype><displayname>Contacts</displayname></prop></set></mkcol>' https://cal.cqjro.ca/radicale/cairo@cal.cqjro.ca/contacts/`.
 - **Who can see them.** Only you. The `agent` account has **no access** to address
   books (verified: 403 on read, write and listing), and the `caldav` MCP server
   does not do contacts (not now, on purpose: contacts are more sensitive than the
@@ -942,13 +947,13 @@ Radicale page; a CalDAV client lists only calendars in its own account home.
   - `vdirsyncer` or another sync tool works too (CardDAV storage, same URL and login).
   Then check the count in a client, and keep the exported file somewhere safe until
   you have.
-- **Web UI.** Calino already lists and edits contacts, so no second web app. I
-  looked at **Natel** (MIT, 44 stars, last pushed 2026-12-15), a separate contacts
-  editor that runs as its own container or Node server, keeps your CardDAV password
-  in its memory for the session and needs another port, proxy rule and update
-  stream; declined because Calino covers browsing and editing and it would be a
-  second web service holding your login for little gain. Heavier suites (DAVe,
-  InfCloud-era clients) are older or multi-service.
+- **Web UI.** Calino already lists and edits contacts, so there is no second web
+  app. I looked at **Natel** (MIT, 44 stars, last pushed 2026-12-15), a separate
+  contacts editor that runs as its own container or Node server, keeps your
+  CardDAV password in memory for the session and needs another port, proxy rule
+  and update stream. Declined: Calino covers browsing and editing, and Natel would
+  be a second web service holding your login for little gain. The heavier suites
+  (DAVe, InfCloud-era clients) are older or multi-service.
 
 **Agents (MCP).** The `caldav` MCP server (`modules/home-manager/ai-tools/mcp-servers.nix`,
 THEOCIDE) is `modules/scripts/caldav-mcp.py`: one file on nixpkgs' `mcp`, `caldav`
