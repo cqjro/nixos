@@ -73,7 +73,7 @@ def _load_credentials() -> dict:
 	except FileNotFoundError:
 		raise RuntimeError(
 			f"credentials file {CRED_FILE} does not exist; the human creates it "
-			"(see README, Calendar)"
+			"(see README, Calendar and contacts)"
 		)
 	if mode & (stat.S_IRWXG | stat.S_IRWXO):
 		raise RuntimeError(f"{CRED_FILE} must be mode 0600 (it is group/world accessible)")

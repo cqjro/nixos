@@ -7,7 +7,7 @@ let
 	# own mcp/caldav/icalendar libraries instead of an unpackaged third-party
 	# server (every candidate had 0-6 stars and would hold the calendar password).
 	# It reads its credentials at runtime from ~/.config/caldav-mcp/credentials
-	# (the human creates it, see README "Calendar"); nothing secret is in the store.
+	# (the human creates it, see README "Calendar and contacts"); nothing secret is in the store.
 	caldav-mcp = pkgs.writers.writePython3Bin "caldav-mcp" {
 		libraries = with pkgs.python3Packages; [ mcp caldav icalendar ];
 		doCheck = false; # flake8 objects to the repo's tab indentation

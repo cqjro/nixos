@@ -242,14 +242,15 @@ matches the rest of the config out of the box.
   sync (a path allowlist in the module, everything else answers 404), never
   video; the desktop app is installed on the non-server hosts (`tubehaus-app`).
   Limits and the first-start steps are in [TubeHaus](#tubehaus).
-- **Calendar** (`cal.cqjro.ca`, `modules/server/calendar.nix`) — a self-hosted
-  CalDAV/CardDAV server (**Radicale**, native NixOS module, ~45 MB, files plus a
-  git history of every change) with the **Calino** web calendar on the same
-  hostname, for iOS (native Calendar or any CalDAV app), Android (DAVx5 or
-  Calino's APK), Linux desktops and Thunderbird. AI agents reach it through a
-  small stdio MCP server (`modules/scripts/caldav-mcp.py`, THEOCIDE) under a
-  separate `agent` account; Open Sunsama can sync with it over loopback. Choice,
-  limits and the setup steps are in [Calendar](#calendar).
+- **Calendar and contacts** (`cal.cqjro.ca`, `modules/server/calendar.nix`) — a
+  self-hosted CalDAV/CardDAV server (**Radicale**, native NixOS module, ~45 MB,
+  files plus a git history of every change) with the **Calino** web calendar and
+  contacts on the same hostname, for iOS (native Calendar and Contacts or any
+  CalDAV app), Android (DAVx5 or Calino's APK), Linux desktops and Thunderbird. AI
+  agents reach the calendar (not the contacts) through a small stdio MCP server
+  (`modules/scripts/caldav-mcp.py`, THEOCIDE) under a separate `agent` account;
+  Open Sunsama can sync with it over loopback. Choice, limits and the setup steps
+  are in [Calendar and contacts](#calendar-and-contacts).
 - **System niceties** — Opt-in experimental features, auto-optimised store,
   Flatpak support, Minecraft + game launchers, Waydroid, iOS sideloading
   toolchain, `mtkclient`/`rockbox-utility` gadget firmware "doodads", and
@@ -797,8 +798,8 @@ ssh <server> systemctl restart cloudflared-tunnel-*.service
   `BASE_URL`-matching "External base URL" if you change hosts).
 - ReactFlux → `https://flux.cqjro.ca` (add the server as `https://feed.cqjro.ca`
   and paste the Miniflux API token from above; it stores config in your browser).
-- Calendar → `https://cal.cqjro.ca` (Calino) once the users file exists, see
-  [Calendar](#calendar).
+- Calendar and contacts → `https://cal.cqjro.ca` (Calino) once the users file
+  exists, see [Calendar and contacts](#calendar-and-contacts).
 - TubeHaus → first-start setup first (see [TubeHaus](#tubehaus)). `https://tube.cqjro.ca`
   is the **sync endpoint for the apps** and answers 404 in a browser by design;
   the web UI is `http://localhost:8092` through an SSH tunnel or over Tailscale.
@@ -814,14 +815,16 @@ unset K
 sudo systemctl restart miniflux-rss-sync
 ```
 
-### Calendar
+### Calendar and contacts
 
 `modules/server/calendar.nix`. A standard CalDAV/CardDAV server plus a web
-calendar, chosen to be small, to speak plain CalDAV (every phone, desktop app,
-Open Sunsama and an MCP server then work unchanged) and to be a native NixOS
-module. Proton Calendar itself is hosted and end-to-end encrypted; none of these
-options encrypt calendar contents on the server (the disk is MENTICIDE's), which
-is the price of standard CalDAV.
+calendar, chosen to be small, to speak plain CalDAV/CardDAV (every phone, desktop
+app, Open Sunsama and an MCP server then work unchanged) and to be a native NixOS
+module. Calendars and address books are the same kind of Radicale collection on
+the same instance, hostname, logins, git history and backup. Proton Calendar itself
+is hosted and end-to-end encrypted; none of these options encrypt calendar or
+contact data on the server (the disk is MENTICIDE's), which is the price of
+standard CalDAV/CardDAV.
 
 **Why Radicale + Calino** (measured where marked, otherwise an estimate):
 
@@ -869,28 +872,83 @@ installing it run `sudo systemctl restart cloudflared-tunnel-<uuid>` (or switch)
 `301` with `Location: /radicale/`, and `curl -s -o /dev/null -w '%{http_code}\n'
 https://cal.cqjro.ca/radicale/` shows `401`.
 
-**Clients.** Server `cal.cqjro.ca` (the CalDAV root is `https://cal.cqjro.ca/radicale/`;
-`/.well-known/caldav` redirects there), login `cairo@cal.cqjro.ca`.
+**Clients.** Server `cal.cqjro.ca` (the DAV root is `https://cal.cqjro.ca/radicale/`;
+`/.well-known/caldav` and `/.well-known/carddav` both redirect there), login
+`cairo@cal.cqjro.ca`. **iOS needs HTTPS**, so none of the phone steps work before
+the tunnel is up. Calendars and contacts use the same server, login and password.
+Contacts: your address book is called **Contacts** (collection id `contacts`),
+created empty on your first login.
 
-- **iOS / iPadOS** (needs the HTTPS tunnel): Settings → Calendar → Accounts →
-  Add Account → Other → Add CalDAV Account → server `cal.cqjro.ca`, your login
-  and password, Next. The same works for Contacts (CardDAV). Calendar apps that
-  speak CalDAV (Fantastical, Calendars and others) take the same three values; they
-  were not tested here. Calino also installs as a PWA (Share → Add to Home Screen),
-  without notifications on iOS.
-- **Android**: DAVx5 → add account → "Login with URL and user name" →
-  `https://cal.cqjro.ca/radicale/`, your login and password → tick the calendars.
-  Calino's own app is an APK on its GitHub releases page (sideloaded, not on Play).
-- **Linux**: Thunderbird → New Calendar → On the Network → CalDAV →
-  `https://cal.cqjro.ca/radicale/<login>/<calendar>/` (GNOME Calendar, Evolution
-  and KDE Merkuro/Akonadi discover it from `cal.cqjro.ca` and your login).
+- **iOS / iPadOS**:
+  - Calendar: Settings → Calendar → Accounts → Add Account → Other → Add CalDAV
+    Account → server `cal.cqjro.ca`, your login and password, Next.
+  - Contacts: Settings → Contacts → Accounts → Add Account → Other → Add CardDAV
+    Account → the same three values. Contacts you save to this account sync to the
+    server (set it as the default account under Settings → Contacts → Default
+    Account).
+  - Third-party apps that speak CalDAV/CardDAV take the same values (not tested
+    here). Calino also installs as a PWA (Share → Add to Home Screen), without
+    notifications on iOS.
+- **Android**: install DAVx5 → add account → "Login with URL and user name" →
+  `https://cal.cqjro.ca/radicale/`, your login and password. One DAVx5 account
+  carries both: tick the calendars and the address book it finds (contacts need
+  DAVx5's contacts permission). Calino's own app is an APK on its GitHub releases
+  page (sideloaded, not on Play).
+- **Linux**:
+  - Thunderbird: Calendar → New Calendar → On the Network → CalDAV →
+    `https://cal.cqjro.ca/radicale/<login>/<calendar>/`; Contacts (address book
+    tab) → New Address Book → Add CardDAV Address Book → server
+    `https://cal.cqjro.ca/radicale/`, your login.
+  - GNOME: Evolution → File → New → Address Book (type CardDAV) with the same URL
+    and login; GNOME Contacts then shows that book (and Evolution/GNOME Calendar
+    the calendars).
+  - KDE: Kontact / KAddressBook → Akonadi "DAV groupware" resource → generic DAV
+    server `https://cal.cqjro.ca/radicale/`, which provides calendars and contacts.
+  - None of the Linux clients were tested here.
 - **Web**: `https://cal.cqjro.ca` (Calino): Settings → add a CalDAV account with
-  server `https://cal.cqjro.ca/radicale/` and your login. Collection management
-  (create/import/export a calendar) is also on `https://cal.cqjro.ca/radicale/`
-  (Radicale's own page).
+  server `https://cal.cqjro.ca/radicale/` and your login. Calino also reads and
+  edits CardDAV address books on that account (a contacts view appears once it
+  finds one; per its README and changelog, not tested here). Collection management (create/import/export a calendar or address
+  book) is also on `https://cal.cqjro.ca/radicale/` (Radicale's own page).
 
 Create the first calendar from any client (iOS: Calendars → Add Calendar) or the
 Radicale page; a CalDAV client lists only calendars in its own account home.
+
+**Contacts.**
+- **Where they live.** Address books are `/var/lib/radicale/collections/collection-root/<login>/contacts/*.vcf`,
+  one vCard per file next to your calendars, so the git history (every change is a
+  commit; undo with `git revert`) and the `tar` backup below already cover them.
+- **Who can see them.** Only you. The `agent` account has **no access** to address
+  books (verified: 403 on read, write and listing), and the `caldav` MCP server
+  does not do contacts (not now, on purpose: contacts are more sensitive than the
+  calendar). Radicale cannot tell an address book from a calendar by path, so the
+  rules treat ids starting with `contacts` as address books: keep that prefix if you
+  create another one (`contacts-work`). An address book a client creates with a
+  random id (DAVx5 "create address book") is not covered by the agent exclusion.
+  `calendar.agentMayReadContacts = true;` (in `modules/hosts/host.nix`) lets `agent`
+  read, never write, the `contacts*` books.
+- **Importing your existing contacts.** Export a `.vcf` from your current provider
+  (any provider can; one file with all contacts is fine), then either:
+  - open it in a desktop client that has this account (Thunderbird: Tools → Import
+    → Address Books → vCard, into the CardDAV book; Evolution and GNOME Contacts
+    have an import too) and let it sync; or
+  - upload it in one request, as the human (curl asks for the password, so it
+    never reaches a command line):
+    `curl -u 'cairo@cal.cqjro.ca' -X PUT -H 'Content-Type: text/vcard' --data-binary @contacts.vcf https://cal.cqjro.ca/radicale/cairo@cal.cqjro.ca/contacts-import/`.
+    A new id such as `contacts-import` creates a **new address book** (tested: a
+    3-contact `.vcf` became 3 cards); PUT to the existing `contacts/` **replaces
+    its entire contents** (also tested), so only do that into an empty book. The
+    replace is allowed for you (`O`) and refused for everyone else.
+  - `vdirsyncer` or another sync tool works too (CardDAV storage, same URL and login).
+  Then check the count in a client, and keep the exported file somewhere safe until
+  you have.
+- **Web UI.** Calino already lists and edits contacts, so no second web app. I
+  looked at **Natel** (MIT, 44 stars, last pushed 2026-12-15), a separate contacts
+  editor that runs as its own container or Node server, keeps your CardDAV password
+  in its memory for the session and needs another port, proxy rule and update
+  stream; declined because Calino covers browsing and editing and it would be a
+  second web service holding your login for little gain. Heavier suites (DAVe,
+  InfCloud-era clients) are older or multi-service.
 
 **Agents (MCP).** The `caldav` MCP server (`modules/home-manager/ai-tools/mcp-servers.nix`,
 THEOCIDE) is `modules/scripts/caldav-mcp.py`: one file on nixpkgs' `mcp`, `caldav`
@@ -900,8 +958,8 @@ only if you ask, below). I wrote it instead of using a third-party server becaus
 every candidate (ni-c/caldav-mcp, Stefan-Schmidbauer/caldav-mcp, spy4x/caldav-mcp and
 others) is a 0-6 star one-person repo that would hold the calendar password; this
 one is auditable in a screen. It logs in as `agent`, which the rights file
-(`rights` in the module) confines: it owns its own calendars, can **read** yours,
-and cannot write or delete them (verified against a live Radicale: 403 on PUT and
+(`rights` in the module) confines: it owns its own calendars, can **read** your
+calendars (never your contacts), and cannot write or delete them (verified against a live Radicale: 403 on PUT and
 DELETE). Writes it makes are git commits in `/var/lib/radicale/collections`.
 Set `calendar.agentMayWriteHuman = true;` in `modules/hosts/host.nix` to let it
 write your calendars too. It cannot delete anything unless you add

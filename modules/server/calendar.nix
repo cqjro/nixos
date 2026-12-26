@@ -68,24 +68,43 @@ let
 		'';
 	};
 
+	# Address books are collections next to the calendars (`<user>/<id>`; Radicale
+	# cannot tell them apart by path), so the rights below separate them by id:
+	# the address book every principal starts with is `contacts` (predefined
+	# below) and ids starting with `contacts` are treated as address books.
+	# Contacts made by a client with a random id (DAVx5 "create address book")
+	# are not covered by that exclusion.
+	contactsId = "contacts";
+
 	# Radicale rights (first matching section wins; the generated INI sorts
 	# sections by name, hence the numeric prefixes).
-	#  - the human owns their principal and calendars (D = may delete a calendar,
-	#    off for everyone else by `permit_delete_collection = false`);
+	#  - the human owns their principal, calendars and address books (D = may
+	#    delete one, O = may overwrite one with a bulk import; both are off for
+	#    everyone else by the two `permit_*_collection = false` settings);
 	#  - `agent` (the MCP server, modules/home-manager/ai-tools/mcp-servers.nix)
-	#    owns only its own principal, and can READ the human's calendars. Whether
-	#    it may also WRITE them is `calendar.agentMayWriteHuman` (default off).
+	#    owns only its own principal and can READ the human's calendars, never
+	#    their address books unless `calendar.agentMayReadContacts` (read only,
+	#    even then). Whether it may WRITE the calendars is
+	#    `calendar.agentMayWriteHuman` (default off).
 	#  - everyone else is denied.
-	rights = agentMayWriteHuman: {
+	rights = { agentMayWriteHuman, agentMayReadContacts }: {
 		"1-root" = { user = ".+"; collection = ""; permissions = "R"; };
 		"2-human-principal" = { user = re humanUser; collection = "{user}"; permissions = "RW"; };
-		"3-human-calendars" = { user = re humanUser; collection = "{user}/[^/]+"; permissions = "rwD"; };
+		"3-human-collections" = { user = re humanUser; collection = "{user}/[^/]+"; permissions = "rwDO"; };
 		"4-agent-principal" = { user = re agentUser; collection = "{user}"; permissions = "RW"; };
-		"5-agent-calendars" = { user = re agentUser; collection = "{user}/[^/]+"; permissions = "rw"; };
+		"5-agent-collections" = { user = re agentUser; collection = "{user}/[^/]+"; permissions = "rw"; };
 		"6-agent-reads-human-principal" = { user = re agentUser; collection = re humanUser; permissions = "R"; };
-		"7-agent-human-calendars" = {
+	} // pkgs.lib.optionalAttrs agentMayReadContacts {
+		"7-agent-human-contacts" = {
 			user = re agentUser;
-			collection = "${re humanUser}/[^/]+";
+			collection = "${re humanUser}/${contactsId}[^/]*";
+			permissions = "r";
+		};
+	} // {
+		# a negative lookahead keeps address books out of this rule
+		"8-agent-human-calendars" = {
+			user = re agentUser;
+			collection = "${re humanUser}/(?!${contactsId})[^/]+";
 			permissions = if agentMayWriteHuman then "rw" else "r";
 		};
 	};
@@ -97,14 +116,25 @@ in
 	};
 
 	flake.modules.nixos.calendar = { config, lib, pkgs, ... }: {
-		options.calendar.agentMayWriteHuman = lib.mkOption {
-			type = lib.types.bool;
-			default = false;
-			description = ''
-				Whether the `agent` Radicale account (used by the caldav MCP server)
-				may also create and change events in the human's calendars. Off by
-				default: it then reads them and writes only its own calendars.
-			'';
+		options.calendar = {
+			agentMayWriteHuman = lib.mkOption {
+				type = lib.types.bool;
+				default = false;
+				description = ''
+					Whether the `agent` Radicale account (used by the caldav MCP server)
+					may also create and change events in the human's calendars. Off by
+					default: it then reads them and writes only its own calendars.
+				'';
+			};
+			agentMayReadContacts = lib.mkOption {
+				type = lib.types.bool;
+				default = false;
+				description = ''
+					Whether the `agent` account may read (never write) the human's
+					address books. Off by default: contacts are more sensitive than the
+					calendar and the caldav MCP server does not use them.
+				'';
+			};
 		};
 
 		config = {
@@ -147,18 +177,30 @@ in
 						concurrency_wait_timeout = 5.0;
 					};
 					rights = {
-						# nobody can drop a whole calendar unless a rule says `D`
+						# nobody can drop a whole calendar or address book unless a rule
+						# says `D`, or replace its contents with one PUT (a bulk .vcf/.ics
+						# import) unless a rule says `O`; only the human has both
 						permit_delete_collection = false;
+						permit_overwrite_collection = false;
 					};
 					storage = {
 						filesystem_folder = "/var/lib/radicale/collections";
+						# CardDAV: every user's first login creates an empty address book
+						# `contacts` next to the (client-created) calendars. Calendars and
+						# address books share one storage, git history and backup.
+						predefined_collections = builtins.toJSON {
+							${contactsId} = {
+								"D:displayname" = "Contacts";
+								tag = "VADDRESSBOOK";
+							};
+						};
 						# every change is a git commit: the undo for a bad agent write
-						# (see ExecStartPre below, and the README "Calendar" backup note)
+						# (see ExecStartPre below, and the README "Calendar and contacts" backup note)
 						hook = ''git add -A && (git diff --cached --quiet || git commit -q -m "Changes by \"%(user)s\"")'';
 					};
 					web.type = "internal";
 				};
-				rights = rights config.calendar.agentMayWriteHuman;
+				rights = rights { inherit (config.calendar) agentMayWriteHuman agentMayReadContacts; };
 			};
 
 			systemd.services.radicale = {
