@@ -67,7 +67,7 @@ Command rule: run each command below exactly as written, as ONE plain command. N
 cd, pipes, redirects, `;`, `&&` or `$(...)`: only plain commands run outside the
 sandbox, and anything chained fails there (no gh login, no nix daemon).
 
-1. Run exactly:  /home/cairo/.nixos/docs/schedules/bin/schedule-precheck upstream
+1. Run exactly:  /home/cairo/.nixos/docs/schedules/bin/schedule-precheck upstream --notify
    It prints one JSON report. Do not run gh or nix yourself to re-check rows.
 
 2. If the command fails (the tool result reports an error or a non-zero exit), or the
@@ -143,7 +143,8 @@ evaluated by the worker; the host is built when you review the PR and switch.
 The table is rendered by the **packaged** script, so a change to the report shape reaches the
 live task only after the PR is merged and MENTICIDE is switched. Update the live prompt
 (`update_scheduled_task`) only then: the new prompt prints `markdown`, which the old script
-does not produce.
+does not produce. The same goes for `--notify` (step 1): the old script rejects it as an unknown
+option, so the live prompt gets it only after the PR that added it is merged and the host is switched.
 
 ## Suggested wording for the standing instruction (handoff to the workflow thread)
 
