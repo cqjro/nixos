@@ -21,7 +21,10 @@ description: Merge an approved PR for this NixOS flake (squash) and hand the hum
 5. Clean up without asking, once the PR is MERGED (workflow.md, "After a
    merge"): `unwatch_pull_request`, then, as the thread's last shell command,
    run `/run/current-system/sw/bin/worktree-cleanup <absolute path of your
-   worktree>` as a plain command. It refuses unless the tree is clean and
+   worktree>` as a plain command. **Write the final reply first**: the helper
+   deletes the shell's own directory, so no shell command works after it, and
+   the call may report exit 1 with a `getcwd` error after `done`; success is the
+   `done` line and the path being gone, not the exit code. It refuses unless the tree is clean and
    everything is in `origin/master`, then removes the `result*` links, the
    worktree and the local branch, one line each. On `refused: …` fix what it
    names and run it again; if the reason is not yours to fix (or the helper is
