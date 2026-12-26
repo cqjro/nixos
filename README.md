@@ -1185,6 +1185,50 @@ with no patch**, two-way.
 - A Radicale/Baikal on `127.0.0.1:8096` (the calendar thread's) needs nothing in
   this module. Nothing here touches the calendar server's own configuration.
 
+#### PWA on phones
+
+Upstream's phone apps are not usable here (the Expo app is an early TestFlight
+and APK build that only talks to opensunsama.com), so phones use the web app
+installed as a PWA. It is the same app as in the browser, served by this module.
+
+- **iPhone / iPad:** open `https://tasks.cqjro.ca` in Safari, log in, then Share
+  → **Add to Home Screen** → Add. It must be installed from that hostname: the
+  manifest, the service worker and the session are per origin, so a copy made
+  from any other address (or a Tailscale/LAN URL, which is not HTTPS) is a
+  different app. The home-screen app keeps **its own storage**, separate from
+  Safari's, so log in again once inside it (the session is a token in
+  `localStorage`); signing out of Safari does not sign it out, and vice versa.
+- **Android:** open `https://tasks.cqjro.ca` in Chrome, then ⋮ → **Install app**
+  (Chrome offers it because the manifest and icons qualify; the app also shows its
+  own install hint).
+
+*Checked against the source and the generated nginx config* (the real nginx 1.30
+binary run on loopback with the vhost NixOS generates, serving the built web app):
+
+| What | Result |
+| --- | --- |
+| `/site.webmanifest` | `200`, `Content-Type: application/manifest+json` (nginx's mime table here comes from `mailcap` and maps `.webmanifest`), `id` and `start_url` `/app`, `scope` `/`, `display: standalone` |
+| `/app` and `/app/...` | `200` `text/html`: not files, so the SPA fallback serves `index.html`, and the app redirects to `/login` when there is no token |
+| `/sw.js` | `200`, `Cache-Control: no-cache`, from the root, so its scope `/` is allowed (the app registers it with scope `/`) |
+| icons | `/android-chrome-192x192.png`, `/android-chrome-512x512.png` and `/apple-touch-icon.png` all `200` `image/png` |
+| API address and CORS | the built bundle has `https://tasks-api.cqjro.ca` baked in; an installed PWA runs at the origin `https://tasks.cqjro.ca`, the same as the browser tab, which `CORS_ORIGIN` already lists (preflight checked) |
+
+One fix came out of this: store files carry a 1970 modification time, so without a
+`Cache-Control` header a browser may keep a heuristic copy of the manifest or an
+icon for years. Everything that is not a hashed asset is now `no-cache`
+(revalidated, a cheap `304`).
+
+**Limits, stated plainly.** There is **no offline support**: upstream's
+`sw.js` only handles push and notification clicks (no `fetch` handler, no cache),
+so the app shell comes from the network on every launch and a cold start without a
+connection will most likely fail (the app keeps a query cache in `localStorage`,
+which helps only once it has loaded). **Push notifications are not set up and not
+verified:** the service worker is registered only when push is switched on in
+Settings, the API stays silent about push until `VAPID_PUBLIC_KEY` and
+`VAPID_PRIVATE_KEY` are set (this module sets none; they would be secrets under
+`/var/lib/open-sunsama`), and iOS delivers web push only to a home-screen install
+on iOS 16.4 or later. No app code is patched for either.
+
 #### Operating notes
 
 - Logs: `journalctl -u open-sunsama-api`. Version bump: change `rev`, `version`

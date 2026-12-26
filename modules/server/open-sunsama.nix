@@ -202,8 +202,16 @@ in
 				listen = [{ addr = "127.0.0.1"; port = cfg.webPort; }];
 				root = os.web;
 				extraConfig = headers;
-				# SPA: unknown paths are client-side routes.
-				locations."/".tryFiles = "$uri $uri/ /index.html";
+				# SPA: unknown paths are client-side routes (the PWA's start_url, /app,
+				# is one). Everything not matched below (the web manifest, icons) is
+				# revalidated on every load: store files carry a 1970 Last-Modified, which
+				# lets a browser keep a heuristic copy of an old icon or manifest for years.
+				locations."/" = {
+					tryFiles = "$uri $uri/ /index.html";
+					extraConfig = headers + ''
+						add_header Cache-Control "no-cache";
+					'';
+				};
 				# Hashed build output never changes; the entry points do.
 				locations."/assets/".extraConfig = headers + ''
 					add_header Cache-Control "public, max-age=31536000, immutable";
