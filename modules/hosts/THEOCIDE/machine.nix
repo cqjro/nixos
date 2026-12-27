@@ -152,6 +152,7 @@
 			vim # default editor
 			kitty # default terminal for hyprland
 			wireplumber
+			parsec-bin # remote desktop / game streaming client (unfree, allowed in essentials/nixpkgs.nix)
 		];
 
 		system.stateVersion = "25.05"; # Did you read the comment?
