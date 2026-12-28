@@ -73,6 +73,13 @@
 								abbr = "TH";
 							};
 						}
+						{
+							"Open Sunsama" = {
+								href = "https://tasks.cqjro.ca";
+								description = "Daily planner";
+								abbr = "OS";
+							};
+						}
 					];
 				}
 			];

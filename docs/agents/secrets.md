@@ -24,7 +24,7 @@ exposure only**, never the value.
 ## Never read, print or commit
 
 `~/.ssh`, `~/.config/gh`, `~/.t3/userdata/secrets`, `/run/secrets`,
-`~/.config/sops` (if sops-nix is ever reintegrated), `/etc/ssh/ssh_host_*`, `*.env`, `token.json`,
+`~/.config/sops` (if sops-nix is ever reintegrated), `~/.config/open-sunsama`, `/etc/ssh/ssh_host_*`, `*.env`, `token.json`,
 `client_secret.json`, `~/.claude/.credentials.json`. The T2 Wi-Fi/Bluetooth
 firmware (`hosts/*/firmware`, `modules/hosts/*/firmware`,
 `/var/lib/firmware-src`, `brcmfmac*`, `brcmbt*`, `*.clm_blob`, `*.txcap_blob`,

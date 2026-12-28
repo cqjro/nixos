@@ -1,0 +1,26 @@
+--- a/apps/api/src/routes/auth.ts
++++ b/apps/api/src/routes/auth.ts
+@@ -6,7 +6,7 @@
+ import { zValidator } from '@hono/zod-validator';
+ import crypto from 'crypto';
+ import { getDb, eq, users } from '@open-sunsama/database';
+-import { AuthenticationError, ConflictError, ValidationError } from '@open-sunsama/utils';
++import { AuthenticationError, AuthorizationError, ConflictError, ValidationError } from '@open-sunsama/utils';
+ import type { User, AuthResponse } from '@open-sunsama/types';
+ import { hashPassword, comparePassword } from '../lib/password.js';
+ import { signToken, verifyTokenForRefresh } from '../lib/jwt.js';
+@@ -39,6 +39,14 @@
+   const { email, password, name } = c.req.valid('json');
+   const db = getDb();
+ 
++  // Self-hosting: SINGLE_USER=true keeps the instance to its first account, so
++  // a public hostname cannot be used to sign up (every account can also make
++  // the server send CalDAV requests to a URL of its choosing).
++  if (process.env.SINGLE_USER === 'true') {
++    const [firstUser] = await db.select({ id: users.id }).from(users).limit(1);
++    if (firstUser) throw new AuthorizationError('Registration is closed on this server');
++  }
++
+   const existing = await db.select().from(users).where(eq(users.email, email)).limit(1);
+   if (existing.length > 0) throw new ConflictError('An account with this email already exists', 'email');
+ 

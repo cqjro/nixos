@@ -345,7 +345,9 @@ Allow, ask and deny summary (full lists are in the Nix file):
     quoted subcommand does not match it, and the guard does not catch those
     either);
   - `Read` of the secret paths (`Read` denies also cover cat/head/sed in Bash
-    and feed the sandbox `denyRead`), including `~/.config/rss-sync/**` and
+    and feed the sandbox `denyRead`), including `~/.config/rss-sync/**`,
+    `~/.config/open-sunsama/**` (the Open Sunsama MCP API key, read by the MCP
+    wrapper at start, never by an agent tool) and
     `~/.config/agent-notify/**` (the ntfy topic is the credential; the
     `agent-notify` hook runs outside the agent's tool permissions, so it still
     reads it);
