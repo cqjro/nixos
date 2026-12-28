@@ -31,9 +31,6 @@
 			config = {
 				useQuickCss = true;
 				# frameless = true;
-				plugins = {
-					youtubeAdblock.enable = true;
-				};
 			};
 		};
 	};
