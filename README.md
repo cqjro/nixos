@@ -1258,6 +1258,12 @@ build time:
   `createUpdaterArtifacts` is off (it needs upstream's signing key);
 - `beforeBuildCommand` is removed: the frontend is the Nix web build.
 
+**Updates arrive through `nixos-rebuild`, not in the app:** the updater asks the
+self-hosted API once per launch (silently, 3 seconds after the app opens; it
+never retries or loops) and gets `204` because that server holds no releases, so
+it cannot spam errors, and the manual "Check for updates" item only ever says "up
+to date", which means "no in-app update exists", not "this is the newest version".
+
 The server's `CORS_ORIGIN` already lists `tauri://localhost` and
 `http://tauri.localhost`, the webview origins. Log in with the account from the
 setup above. Cost: ~23 MB on disk; the WebKitGTK window is ~300-500 MB resident,
