@@ -964,12 +964,23 @@ every candidate (ni-c/caldav-mcp, Stefan-Schmidbauer/caldav-mcp, spy4x/caldav-mc
 others) is a 0-6 star one-person repo that would hold the calendar password; this
 one is auditable in a screen. It logs in as `agent`, which the rights file
 (`rights` in the module) confines: it owns its own calendars, can **read** your
-calendars (never your contacts), and cannot write or delete them (verified against a live Radicale: 403 on PUT and
-DELETE). Writes it makes are git commits in `/var/lib/radicale/collections`.
-Set `calendar.agentMayWriteHuman = true;` in `modules/hosts/host.nix` to let it
-write your calendars too. It cannot delete anything unless you add
-`ALLOW_DELETE=1` to its settings file (then `delete_event` appears; the rights
-still apply), and `READ_ONLY=1` removes every write tool. In Claude Code the
+calendars (never your contacts), and **may also create and change events in them**
+(`calendar.agentMayWriteHuman = true;` in `modules/hosts/host.nix`, which you
+turned on). It can never delete or overwrite a whole calendar or address book,
+and never touches `contacts*`; tested against a live Radicale. One side effect of
+write access (Radicale checks `w` on the new collection's own path): over plain
+CalDAV the `agent` login can also add a stray extra calendar to your account.
+The MCP has no tool for that, you can delete it, and git history shows it. Writes it makes are git
+commits in `/var/lib/radicale/collections`. The MCP tool `delete_event` does not
+exist unless you add `ALLOW_DELETE=1` to its settings file, but note that the
+server rights alone (`w`) would let anything holding the `agent` password delete
+single events over plain CalDAV; git history is the safety net.
+To turn the write access off again (either works, pick by how fast you need it):
+set `calendar.agentMayWriteHuman = false;` in `modules/hosts/host.nix` and switch
+MENTICIDE (the server then refuses the agent's writes, 403), or, with no rebuild,
+add `READ_ONLY=1` to the settings file (the MCP drops every write tool; the
+server itself is unchanged). Changing the `agent` password in
+`/var/lib/radicale/users` revokes it at once. In Claude Code the
 three read tools are allow-listed and `create_event`/`update_event` prompt.
 
 Create the agent's settings file on THEOCIDE (the path is `Read`-denied to agents; the
@@ -988,7 +999,7 @@ session and ask it to `list_calendars`.) The `agent` login needs one calendar of
 its own before it can create events: log in to `https://cal.cqjro.ca/radicale/`
 as `agent` and create it (name it `Agent`).
 To see what the agent wrote in your own apps, add a second CalDAV account `agent`
-there (or turn on `agentMayWriteHuman`). To undo a bad write:
+there (events it writes into your calendars already show in yours). To undo a bad write:
 `sudo -u radicale git -C /var/lib/radicale/collections log` then `git revert`.
 
 **Open Sunsama** (checked against its source, `apps/api/src/routes/calendar-caldav.ts`

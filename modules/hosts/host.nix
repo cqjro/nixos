@@ -162,6 +162,15 @@ inputs.self.modules.nixos.games
 				inputs.self.modules.nixos."miniflux-rss-sync"
 				inputs.self.modules.nixos.reactflux
 				inputs.self.modules.nixos.calendar
+				# What the `agent` Radicale login may do (README, Calendar and
+				# contacts). Flip a value and switch MENTICIDE to change it:
+				# agentMayWriteHuman = false makes the agent read-only on your
+				# calendars again; agentMayReadContacts = true gives it read-only
+				# access to your address books (keep false for cloud agents).
+				{
+					calendar.agentMayWriteHuman = true;
+					calendar.agentMayReadContacts = false;
+				}
 				inputs.self.modules.nixos.tubehaus
 				inputs.self.modules.nixos.t3code
 				inputs.self.modules.nixos."menticide-clone-ff"
