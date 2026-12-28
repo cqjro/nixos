@@ -202,6 +202,11 @@ in
 				listen = [{ addr = "127.0.0.1"; port = cfg.webPort; }];
 				root = os.web;
 				extraConfig = headers;
+				# TODO-remove: phones (iOS above all) use this web app as an installed PWA
+				# because upstream has no native app that can talk to a self-hosted server
+				# (docs/agents/upstream-registry.md, row 18; README, "PWA on phones"). If a
+				# usable iOS app appears, the PWA subsection changes; the cache rules below
+				# stay, they are right for the browser too.
 				# SPA: unknown paths are client-side routes (the PWA's start_url, /app,
 				# is one). Everything not matched below (the web manifest, icons) is
 				# revalidated on every load: store files carry a 1970 Last-Modified, which
