@@ -43,11 +43,17 @@ rustPlatform.buildRustPackage {
 		# no updater artifacts (they need upstream's signing key), and the updater
 		# asks the self-hosted API instead of opensunsama.com: it answers 204 "no
 		# update" until releases are published there.
+		# No title bar: GTK3 on Wayland always draws its own and cannot be told not to
+		# from outside (running the app through XWayland dropped it but rendered a
+		# blank page on THEOCIDE's NVIDIA), so the window is created without
+		# decorations; the compositor moves and resizes it.
 		jq --arg endpoint "${apiUrl}/releases/update/{{target}}/{{current_version}}" '
 			del(.build.beforeBuildCommand) |
 			.bundle.createUpdaterArtifacts = false |
+			.app.windows |= map(.decorations = false) |
 			.plugins.updater.endpoints = [$endpoint]
 		' $conf | sponge $conf
+		grep -q '"decorations": false' $conf
 
 		# Tauri's HTTP plugin only lets the app call hosts named in its capability;
 		# the web build calls the API through it.
