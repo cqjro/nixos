@@ -6,6 +6,7 @@
 # its own update artifacts. The libappindicator path substitution is the usual
 # nixpkgs treatment of Tauri apps (cc-switch does the same): the crate dlopens
 # the library by soname, which autoPatchelf cannot see.
+# The no-title-bar and no-menu-bar edits are look preferences, not workarounds.
 {
 	lib,
 	rustPlatform,
@@ -54,6 +55,12 @@ rustPlatform.buildRustPackage {
 			.plugins.updater.endpoints = [$endpoint]
 		' $conf | sponge $conf
 		grep -q '"decorations": false' $conf
+
+		# No native menu bar: it is a GTK menu (Stylix themes it, so it does not match
+		# the web view) that the web app does not have. The tray icon carries the
+		# update and recovery items; the global shortcuts are registered separately.
+		substituteInPlace apps/desktop/src-tauri/src/lib.rs \
+			--replace-fail "menu::create_menu(app)?;" "let _ = menu::create_menu;"
 
 		# Tauri's HTTP plugin only lets the app call hosts named in its capability;
 		# the web build calls the API through it.
