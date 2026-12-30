@@ -141,9 +141,20 @@
 			]
 		},
 		{
-			"id": "row-18",
+			"id": "row-19",
+			"label": "parsec-bin vendor source",
+			"registryRow": 19,
+			"slug": "parsec-bin-vendor-source",
+			"title": "parsec-bin fetched from web.archive.org (HTTP 429 breaks THEOCIDE builds)",
+			"action": "auto-pr",
+			"probes": [
+				{ "type": "file", "repo": "NixOS/nixpkgs", "path": "pkgs/by-name/pa/parsec-bin/package.nix", "ref": "nixos-unstable", "mustNotContain": ["web.archive.org"] }
+			]
+		},
+		{
+			"id": "row-20",
 			"label": "vimiv-qt python metadata check",
-			"registryRow": 18,
+			"registryRow": 20,
 			"slug": "vimiv-qt-metadata",
 			"title": "vimiv-qt fails pythonMetadataCheckPhase (dist-info name vimiv vs pname vimiv-qt)",
 			"action": "notify-only",

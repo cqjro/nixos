@@ -13,7 +13,7 @@
 			ristretto # image viewer
 			# TODO-remove: nixpkgs' vimiv-qt 0.9.0 fails pythonMetadataCheckPhase
 			# ("No package metadata was found for vimiv-qt": the dist-info is named
-			# "vimiv"), so skip that one check. See docs/agents/upstream-registry.md row 18.
+			# "vimiv"), so skip that one check. See docs/agents/upstream-registry.md row 20.
 			(vimiv-qt.overrideAttrs { dontCheckPythonMetadata = true; }) # image viewer
 			gthumb # Image viewer/editor
 			shotwell # Image viewer/editor
