@@ -56,6 +56,7 @@
 					apps-packages
 					proton-apps
 					tubehaus-app
+					open-sunsama
 					xodus-nexus
 					learnharness
 					keyring
@@ -152,7 +153,19 @@
 			vim # default editor
 			kitty # default terminal for hyprland
 			wireplumber
-			parsec-bin # remote desktop / game streaming client (unfree, allowed in essentials/nixpkgs.nix)
+			# Parsec client (unfree, allowed in essentials/nixpkgs.nix). Registry row 19.
+			# TODO-remove: nixpkgs fetches the .deb from a web.archive.org snapshot, which
+			# answers HTTP 429 and fails every THEOCIDE build; fetch from the vendor instead.
+			# The vendor URL is a rolling file (nixpkgs pinned 150_97c; 2026-12-30 it
+			# serves 150-104a): when Parsec ships a new build the pinned `hash` fails the
+			# build and must be bumped together with `version`.
+			(parsec-bin.overrideAttrs (_: {
+				version = "150_104a";
+				src = fetchurl {
+					url = "https://builds.parsec.app/package/parsec-linux.deb";
+					hash = "sha256-yKRAdxPXLcscWfCCl36B4bno/9Z50GZogs3kyKCCHdI=";
+				};
+			}))
 		];
 
 		system.stateVersion = "25.05"; # Did you read the comment?

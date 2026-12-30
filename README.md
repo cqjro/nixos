@@ -458,6 +458,7 @@ workaround.
 | 15 | Aura browser (Plasma Bigscreen) built from upstream commit `d1d8712c` (2026-07-23) with `kdePackages.mkKdeDerivation`, THEOCIDE only | `modules/system/bigscreen.nix` (`# TODO-remove:`) | not in nixpkgs (`pkgs/kde/plasma` has no `aura-browser`). The release tag `v26.11.0` imports `org.kde.bigscreen.ui`, which exists only in Bigscreen 6.8.80+, while nixpkgs ships Bigscreen 6.8.2 (module `org.kde.bigscreen`), so the build is pinned to the last commit before upstream's "Port to bigscreen-ui" (2026-10-30) | `aura-browser` lands in nixpkgs (drop the derivation and use the package), or nixpkgs moves `plasma-bigscreen` to 6.9 or newer (then switch the pin to the `v26.11.0` tag or later). The probe covers only the first; the second needs a look at the nixpkgs Bigscreen version |
 | 17 | `productName` "T3 Code (Beta)" restored in the desktop `package.json` of `t3code-unwrapped` (`overrideAttrs` `postInstall` with `jq`, THEOCIDE only, same override as row 9) | `modules/home-manager/ai-tools/t3code.nix` (`# TODO-remove:`) | nixpkgs `pkgs/by-name/t3/t3code` 0.1.8 (observed 2026-11-19): the app's `package.json` is named `t3code` with no `productName` (0.1.0 and 0.1.6 had `"productName": "T3 Code (Beta)"`). Electron names the app `productName` or `name`, and Chromium uses that name as the keyring `application` attribute, so safeStorage looked up a new `t3code` key, found none, made one and could not decrypt the saved connections catalog or the local-server credentials: T3 Code started with no environments, projects, settings or theme although `~/.t3` was intact. The old key lives under `application = T3 Code (Beta)` | nixpkgs `t3code` (or upstream `apps/desktop/package.json`) sets `productName` to the name the keyring entry was created under (`T3 Code (Beta)`), or a decision is taken to migrate the key; then drop the `jq` step. If the name ever changes again, copy the old key to the new application name with `secret-tool` (do not print it) and back up `~/.local/share/keyrings` first. **Not a fix, 2026-11-23:** nixpkgs `3cfdb9c246` ("t3code: fix name") removes `productName` and sets `name = "t3code"` on purpose (`jq '.name = "t3code" \| del(.productName)'` in `unwrapped.nix`, same on the locked THEOCIDE rev, 0.1.8; MENTICIDE runs only the headless `t3`, no keyring). The probe fires when that `del(.productName)` line disappears. To follow the new name (the human's call, tracked in TODO.md): back up `~/.local/share/keyrings`, copy the key from `application = T3 Code (Beta)` to `t3code` by hand with `secret-tool` (never printed; a `t3code` entry may already exist from the 0.1.8 runs), then drop the `jq` step, this row, the README row and the probe in one branch |
 | 18 | iPhone and iPad use the web app installed as a PWA (Safari, Share > Add to Home Screen) because there is no native iOS client that works with a self-hosted server | `README.md` (Open Sunsama, "PWA on phones", `<!-- TODO-remove: -->`), `modules/server/open-sunsama.nix` (nginx block, `# TODO-remove:`) | upstream (`kaijiabo/open-sunsama`): the Expo app in `apps/expo-mobile` is only an "early Android APK and iOS TestFlight build" and the README says the desktop and mobile apps "connect only to opensunsama.com"; its API address is `process.env.EXPO_PUBLIC_API_URL` with the opensunsama.com default, fixed when the app is built (a build of our own needs an Apple developer account on iOS, so it does not count). The PWA has no offline mode and no push (README) | **both**: a public App Store or TestFlight listing exists **and** the app has a server address you can set inside the app. The probe only reads the upstream README (the roadmap text "iOS TestFlight build today" and the sentence "connect only to opensunsama.com" both gone), so it is a signal: when it fires, look the app up in the App Store (bundle id `app.opensunsama.mobile`) and read `apps/expo-mobile/src/lib/api.ts` by hand. Notify-only (the schedule messages the human through `agent-notify`; no worker): then point the PWA subsection at the app, or leave the row if it is not usable yet, and delete this row, the README row and the probe entry in one branch. The nginx cache rules stay either way |
+| 19 | `parsec-bin` source overridden to fetch the `.deb` from the vendor (`https://builds.parsec.app/package/parsec-linux.deb`) instead of the web.archive.org snapshot nixpkgs pins; `version` bumped to match (`overrideAttrs`, THEOCIDE only) | `modules/hosts/THEOCIDE/machine.nix` (`# TODO-remove:`) | nixpkgs `pkgs/by-name/pa/parsec-bin/package.nix` (observed 2026-12-30, version `150_97c`): `src` is `https://web.archive.org/web/20250226223019/https://builds.parsec.app/package/parsec-linux.deb`. The vendor URL is a rolling file, so nixpkgs pinned an archive snapshot, but archive.org answers HTTP 429 and every THEOCIDE build fails on the `parsec-linux.deb` fixed-output derivation. The vendor file no longer matches nixpkgs' hash (it served `150-104a`, hash `sha256-yKRAdxPXLcscWfCCl36B4bno/9Z50GZogs3kyKCCHdI=`), so the override pins that hash. Rolling file: when Parsec ships a new build the pinned hash stops matching and the build fails until `hash` and `version` are bumped | nixpkgs `parsec-bin` stops fetching from web.archive.org (a first-party or mirrored source that builds); then drop the override and use plain `parsec-bin`. The probe fires when `web.archive.org` disappears from that file |
 
 ## Scheduled threads
 
@@ -1066,12 +1067,13 @@ instance, so do it before the public hostnames exist). Run these one at a time:
    skipped until step 5).
 2. Create the three secrets. They are generated and piped straight into the
    file, so the values appear on no command line, in no history and nowhere on
-   screen:
+   screen. MENTICIDE has no `openssl`, so they come from `/dev/urandom`; the directory
+   is the service user's home, which the switch in step 1 creates:
 
    ```bash
-   openssl rand -base64 48 | sudo install -m 600 -o root -g root /dev/stdin /var/lib/open-sunsama/jwt-secret
-   openssl rand -hex 32    | sudo install -m 600 -o root -g root /dev/stdin /var/lib/open-sunsama/calendar-key
-   openssl rand -hex 24    | sudo install -m 600 -o root -g root /dev/stdin /var/lib/open-sunsama/db-password
+   (head -c 48 /dev/urandom | base64 -w0; echo) | sudo install -m 600 -o root -g root /dev/stdin /var/lib/open-sunsama/jwt-secret
+   (head -c 32 /dev/urandom | od -An -vtx1 | tr -d " \n"; echo) | sudo install -m 600 -o root -g root /dev/stdin /var/lib/open-sunsama/calendar-key
+   (head -c 24 /dev/urandom | od -An -vtx1 | tr -d " \n"; echo) | sudo install -m 600 -o root -g root /dev/stdin /var/lib/open-sunsama/db-password
    sudo systemctl restart open-sunsama-db-password open-sunsama-api
    ```
 
@@ -1241,8 +1243,41 @@ on iOS 16.4 or later. No app code is patched for either.
   `package.nix` to a fake hash, build, paste the real one; check that the two
   `.patch` files still apply.
 - Backup: `sudo -u postgres pg_dump opensunsama` plus the three secret files.
-- The desktop client is a separate change (Tauri app built from this same
-  source with the API URL baked in).
+
+#### Desktop client
+
+Home-manager fragment `open-sunsama` (`modules/home-manager/apps/open-sunsama.nix`)
+on THEOCIDE, REGICIDE and CHRONOCIDE (not MENTICIDE, which is headless).
+Upstream's README says the desktop app only talks to opensunsama.com, and its
+release builds do: the API address is a build-time setting (`VITE_API_URL`), and
+the Tauri app also names that host in two more places. So the app is **built
+from source** (`_open-sunsama/desktop.nix`, a `rustPlatform.buildRustPackage` +
+`cargo-tauri.hook`, the same pattern as nixpkgs' `cc-switch`) with the web build
+that already has `https://tasks-api.cqjro.ca` baked in, and three patches at
+build time:
+
+- `capabilities/default.json`: the HTTP plugin only allows
+  `https://api.opensunsama.com/**` and `wss://api.opensunsama.com/**`; the app
+  sends every API call through it, so both are rewritten to the self-hosted host
+  (without this, every request is refused inside the app);
+- `tauri.conf.json`: the updater endpoint points at the self-hosted API (which
+  answers `204`, "no update", so the in-app update check does nothing), and
+  `createUpdaterArtifacts` is off (it needs upstream's signing key);
+- `beforeBuildCommand` is removed: the frontend is the Nix web build.
+
+**Updates arrive through `nixos-rebuild`, not in the app:** the updater asks the
+self-hosted API once per launch (silently, 3 seconds after the app opens; it
+never retries or loops) and gets `204` because that server holds no releases, so
+it cannot spam errors, and the manual "Check for updates" item only ever says "up
+to date", which means "no in-app update exists", not "this is the newest version".
+
+The server's `CORS_ORIGIN` already lists `tauri://localhost` and
+`http://tauri.localhost`, the webview origins. Log in with the account from the
+setup above. Cost: ~23 MB on disk; the WebKitGTK window is ~300-500 MB resident,
+so on CHRONOCIDE (4 GB) close it when idle or use `https://tasks.cqjro.ca` in
+the browser. The first build compiles the Tauri crates (several minutes) and
+needs the same 940 MB bun cache as the server; CHRONOCIDE builds on THEOCIDE
+(`--build-host`), REGICIDE builds on itself.
 
 ### T3 Code on MENTICIDE
 

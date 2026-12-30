@@ -9,6 +9,7 @@
 # `bunDepsHash` is needed whenever `rev` or upstream's bun.lock changes.
 {
 	lib,
+	callPackage,
 	stdenv,
 	fetchFromGitHub,
 	applyPatches,
@@ -92,7 +93,7 @@ let
 		find $out -maxdepth 1 \( -name 'blog-*' -o -name landing -o -name og-image.png \) -exec rm -rf {} +
 	'';
 in
-{
+lib.fix (self: {
 	inherit bunDeps patchedSrc;
 
 	# `$out/bin/open-sunsama-api` runs the bundle; migrations are applied from
@@ -189,4 +190,11 @@ in
 		'';
 		meta.mainProgram = "open-sunsama-mcp";
 	});
-}
+
+	# The Tauri desktop app: the same web build inside a WebKitGTK window, with the
+	# API address in its HTTP capability and updater endpoint (see desktop.nix).
+	desktop = callPackage ./desktop.nix {
+		inherit version src apiUrl;
+		inherit (self) web;
+	};
+})

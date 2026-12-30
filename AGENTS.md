@@ -386,6 +386,8 @@ Read the matching entry before touching that area.
   ran sandboxed (chained, piped, flags before the subcommand, or a scratch clone
   you can only reach with `cd … &&`); run it plain from the worktree or use
   `nix eval|build path:<clone>#…`. The policy needs no change.
+- **PostgreSQL collation mismatch after a glibc bump** — `postgresql-setup` fails and
+  the MENTICIDE switch ends in status 4; reindex and refresh each database.
 - **Do not add `nix flake check` to `rebuild.sh`.**
 - **Build `result` links pin whole closures** — GC cannot free what a worktree's
   `result` symlink still roots; remove finished worktrees.

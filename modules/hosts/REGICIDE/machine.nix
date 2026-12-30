@@ -50,6 +50,7 @@
 						apps-packages
 						proton-apps
 						tubehaus-app
+						open-sunsama
 						nixdatifier
 						inputs.self.modules.homeManager."3d-printing"
 						latex
