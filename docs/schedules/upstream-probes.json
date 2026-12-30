@@ -139,6 +139,17 @@
 			"probes": [
 				{ "type": "file", "repo": "NixOS/nixpkgs", "path": "pkgs/by-name/t3/t3code/unwrapped.nix", "ref": "nixos-unstable", "mustNotContain": ["del(.productName)"] }
 			]
+		},
+		{
+			"id": "row-18",
+			"label": "vimiv-qt python metadata check",
+			"registryRow": 18,
+			"slug": "vimiv-qt-metadata",
+			"title": "vimiv-qt fails pythonMetadataCheckPhase (dist-info name vimiv vs pname vimiv-qt)",
+			"action": "notify-only",
+			"probes": [
+				{ "type": "file", "repo": "NixOS/nixpkgs", "path": "pkgs/by-name/vi/vimiv-qt/package.nix", "ref": "nixos-unstable", "mustContain": ["dontCheckPythonMetadata"] }
+			]
 		}
 	],
 	"ignore": []
