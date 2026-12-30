@@ -1065,12 +1065,13 @@ instance, so do it before the public hostnames exist). Run these one at a time:
    skipped until step 5).
 2. Create the three secrets. They are generated and piped straight into the
    file, so the values appear on no command line, in no history and nowhere on
-   screen:
+   screen. MENTICIDE has no `openssl`, so they come from `/dev/urandom`; the directory
+   is the service user's home, which the switch in step 1 creates:
 
    ```bash
-   openssl rand -base64 48 | sudo install -m 600 -o root -g root /dev/stdin /var/lib/open-sunsama/jwt-secret
-   openssl rand -hex 32    | sudo install -m 600 -o root -g root /dev/stdin /var/lib/open-sunsama/calendar-key
-   openssl rand -hex 24    | sudo install -m 600 -o root -g root /dev/stdin /var/lib/open-sunsama/db-password
+   (head -c 48 /dev/urandom | base64 -w0; echo) | sudo install -m 600 -o root -g root /dev/stdin /var/lib/open-sunsama/jwt-secret
+   (head -c 32 /dev/urandom | od -An -vtx1 | tr -d " \n"; echo) | sudo install -m 600 -o root -g root /dev/stdin /var/lib/open-sunsama/calendar-key
+   (head -c 24 /dev/urandom | od -An -vtx1 | tr -d " \n"; echo) | sudo install -m 600 -o root -g root /dev/stdin /var/lib/open-sunsama/db-password
    sudo systemctl restart open-sunsama-db-password open-sunsama-api
    ```
 
