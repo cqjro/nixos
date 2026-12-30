@@ -138,6 +138,21 @@
 
 		services.udev.packages = with pkgs; [ mtkclient ];
 
+		# TODO-remove: nixpkgs' fastmcp 3.4.7 (used by mcp-nixos, home-manager/ai-tools/
+		# mcp-servers.nix) fails its own test suite on the 2026-12-28 nixpkgs
+		# (test_oauth_proxy_storage::test_storage_data_structure), so skip its tests.
+		# A system overlay, because home-manager uses the global pkgs.
+		# See docs/agents/upstream-registry.md row 22.
+		nixpkgs.overlays = [
+			(final: prev: {
+				pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+					(pyfinal: pyprev: {
+						fastmcp = pyprev.fastmcp.overridePythonAttrs { doCheck = false; };
+					})
+				];
+			})
+		];
+
 		fonts.packages = with pkgs; [
 			nerd-fonts.jetbrains-mono
 			nerd-fonts.meslo-lg
