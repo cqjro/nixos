@@ -56,6 +56,7 @@
 					apps-packages
 					proton-apps
 					tubehaus-app
+					open-sunsama
 					xodus-nexus
 					learnharness
 					keyring
