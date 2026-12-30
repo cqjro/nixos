@@ -154,6 +154,17 @@
 			]
 		},
 		{
+			"id": "row-18",
+			"label": "Open Sunsama iOS app (PWA stop-gap)",
+			"registryRow": 18,
+			"slug": "open-sunsama-ios-app",
+			"title": "Native iOS Open Sunsama app that can use a self-hosted server (the PWA is the stop-gap)",
+			"action": "notify-only",
+			"probes": [
+				{ "type": "file", "repo": "kaijiabo/open-sunsama", "path": "README.md", "ref": "main", "mustNotContain": ["connect only to opensunsama.com", "iOS TestFlight build today"] }
+			]
+		},
+		{
 			"id": "row-19",
 			"label": "parsec-bin vendor source",
 			"registryRow": 19,

@@ -56,7 +56,7 @@ Why this shape:
 `bin/schedule-precheck` (Python 3, stdlib only; needs `gh`, `git`, `nix`).
 
 ```
-schedule-precheck upstream   [--skip-nix] [--detect-only] [--max-new N] [--dry-run]
+schedule-precheck upstream   [--skip-nix] [--detect-only] [--max-new N] [--notify] [--dry-run]
 schedule-precheck buildflags [--host H]… [--detect-only] [--max-new N] [--dry-run]
 schedule-precheck unswitched [--host H] [--notify] [--remind-hours N] [--dry-run]
 schedule-precheck mark-launched KEY THREAD_ID
@@ -78,6 +78,16 @@ schedule-precheck health SCHEDULE MESSAGE…
   (found in `docs/agents/upstream-registry.md`, then `README.md`) and the probe file
   disagree. `./rebuild.sh check` already compares the registry with the README mirror;
   this is the equivalent check for the probe file.
+- **`upstream --notify`** adds one `agent-notify send info` message (label "Upstream fix") for each
+  `notify-only` row at the moment its issue is created, i.e. when the probe first fires. A `notify-only`
+  row never gets a worker, so without this the only trace would be the thread's final reply and the
+  issue; the issue is one per row, so there is no daily repeat. The text is built from the row's label
+  and the issue number only. No `agent-notify` on PATH is reported in `delivery`, never an error.
+  Row 18 (a native iOS Open Sunsama app that works with a self-hosted server) is the first such row.
+  Not yet exercised against a real fix signal; the logic is tested with a faked `agent-notify`
+  (one message on creation, none on the next run, none without the flag). The live schedule prompt
+  gains `--notify` only after this is merged and the host that runs it is switched (the flag is
+  in the script, which the schedule runs from the switched checkout or the packaged copy).
 - **`buildflags`** fetches `origin/master` into the private clone, adds a detached worktree there, runs
   `nix eval --impure --raw .#nixosConfigurations.<host>.config.system.build.toplevel.drvPath`
   for every `modules/hosts/*` directory, and parses stderr into

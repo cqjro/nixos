@@ -1,7 +1,7 @@
 #!/usr/bin/env -S nix shell nixpkgs#python3 --command python3 -I
 """Deterministic pre-step for the scheduled T3 threads (no LLM involved).
 
-  schedule-precheck upstream   poll the "Pending upstream fixes" probes
+  schedule-precheck upstream   poll the "Pending upstream fixes" probes (--notify: agent-notify when a notify-only row fires)
   schedule-precheck buildflags evaluate every host at origin/master and collect warnings
   schedule-precheck unswitched run on each host: merged master commits not yet switched here
   schedule-precheck mark-launched KEY THREAD_ID   label an issue once a worker owns it
@@ -648,6 +648,24 @@ def cmd_upstream(a, root, state, issues):
 				"workerLaunched": any(l["name"] == "worker-launched" for l in i.get("labels", []))})
 	report["openIssues"] = sorted(open_issues, key=lambda i: i["number"])
 	report["markdown"] = render_upstream_markdown(rows_out, report["openIssues"], issues, events, report["ranAt"])
+	if a.notify and not a.dry_run:
+		# A notify-only row has no worker, so a person has to hear about it: one agent-notify message
+		# when its issue is created (the issue is one per row, so this is once per flip, not daily).
+		# The text is built from probe config and the issue number only, never from upstream text.
+		agent = shutil.which("agent-notify", path=clean_env()["PATH"])
+		labels = {r["id"]: r["label"] for r in rows_out}
+		delivery = []
+		for f in report["findings"]:
+			if f["action"] != "notify-only" or f.get("issueEvent") != "created" or not (f["issue"] or {}).get("number"):
+				continue
+			message = f"Registry row {f['registryRow']} ({labels[f['id']]}) has a fix signal: see issue #{f['issue']['number']}."
+			if agent:
+				rc, _, _ = run([agent, "send", "info", message], env={"AGENT_NOTIFY_LABEL": "Upstream fix"}, timeout=30)
+				delivery.append(f"row {f['registryRow']}: " + ("agent-notify" if rc == 0 else f"agent-notify failed ({rc})"))
+			else:
+				delivery.append(f"row {f['registryRow']}: none (agent-notify not on PATH; the issue and this report still name it)")
+		if delivery:
+			report["delivery"] = delivery
 	if not a.dry_run:
 		state.save("upstream-state.json", seen)
 	return report
@@ -996,7 +1014,7 @@ def main():
 	ap.add_argument("--dry-run", action="store_true", help="no issue writes, no state writes")
 	ap.add_argument("--tree-path", help="buildflags: evaluate this directory instead of a fresh origin/master worktree (debugging)")
 	ap.add_argument("--host", dest="hosts", action="append", help="buildflags: limit to a host (repeatable); unswitched: the host to check (default: this machine's hostname)")
-	ap.add_argument("--notify", action="store_true", help="unswitched: deliver through agent-notify instead of only reporting")
+	ap.add_argument("--notify", action="store_true", help="unswitched: deliver through agent-notify instead of only reporting; upstream: send one agent-notify message when a notify-only row's issue is created")
 	ap.add_argument("--remind-hours", type=lambda v: max(1, int(v)), default=24, help="unswitched: repeat a still-pending notice after this long (diagnostic notices: 7x)")
 	ap.add_argument("--revision", help="unswitched: pretend this is the running configurationRevision (testing)")
 	ap.add_argument("--remote-url", dest="url", help="git URL of the config repo (default: origin of the checkout this script lives in)")
