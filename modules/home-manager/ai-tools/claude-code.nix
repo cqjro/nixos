@@ -349,6 +349,7 @@
 					"Read(~/.config/gh/**)"
 					"Read(~/.config/rss-sync/**)"
 					"Read(~/.config/caldav-mcp/**)"
+					"Read(~/.config/open-sunsama/**)"
 					"Read(~/.config/agent-notify/**)"
 					"Read(~/.config/nix/nix.conf)"
 					"Read(~/.git-credentials)"

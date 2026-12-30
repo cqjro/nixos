@@ -1,0 +1,14 @@
+--- a/apps/api/src/index.ts
++++ b/apps/api/src/index.ts
+@@ -308,8 +308,9 @@
+     : "direct broadcast (local dev)";
+   console.log(`[WS] WebSocket enabled with ${wsMode}`);
+ 
+-  // Start listening
+-  httpServer.listen(port, () => {
++  // Start listening. LISTEN_HOST=127.0.0.1 keeps it off the other interfaces (the
++  // default, all of them, is unchanged).
++  httpServer.listen(port, process.env.LISTEN_HOST || undefined, () => {
+     console.log(`
+   ╔═══════════════════════════════════════════════════════════╗
+   ║                                                           ║

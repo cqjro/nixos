@@ -172,6 +172,7 @@ inputs.self.modules.nixos.games
 					calendar.agentMayReadContacts = false;
 				}
 				inputs.self.modules.nixos.tubehaus
+				inputs.self.modules.nixos."open-sunsama"
 				inputs.self.modules.nixos.t3code
 				inputs.self.modules.nixos."menticide-clone-ff"
 				inputs.self.modules.nixos."schedule-precheck"
