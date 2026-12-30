@@ -263,3 +263,18 @@ and a one-line pointer in the AGENTS.md index.
   ever built a host keeps a full system closure alive past the weekly
   `nh clean` (`modules/essentials/nix-gc.nix`). When a branch is merged, remove its
   worktree (or at least its `result` link) before assuming the disk will recover.
+
+- **PostgreSQL collation version mismatch after a glibc bump** (MENTICIDE's shared
+  PostgreSQL: linkwarden, paperless, miniflux, open-sunsama). A nixpkgs bump that
+  moves glibc (2.42 to 2.44 on 2026-12-29) makes every database report `collation
+  version mismatch`. It is only a warning until `postgresql-setup.service` runs
+  again (any change to `services.postgresql`, `ensureDatabases` or `ensureUsers`
+  restarts it): then `template1 has a collation version mismatch` is an ERROR, the
+  unit fails, `postgresql.target` fails, and the switch ends with `switching to
+  system configuration … failed (status 4)` even though the rest activated.
+  The human fixes it once per glibc bump, as the `postgres` user (collation order
+  can change, so reindex first):
+  `cd / && for d in $(sudo -u postgres psql -Atc "select datname from pg_database where datallowconn"); do sudo -u postgres psql -v ON_ERROR_STOP=1 -d "$d" -c "REINDEX DATABASE \"$d\"" -c "ALTER DATABASE \"$d\" REFRESH COLLATION VERSION"; done`,
+  then `sudo systemctl start postgresql-setup` and re-run the switch. Databases
+  are small (seconds). `template0` does not accept connections and is not needed.
+  Not a bug in the module that triggered it.
