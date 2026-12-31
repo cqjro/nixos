@@ -91,19 +91,6 @@
 			]
 		},
 		{
-			"id": "row-9",
-			"label": "t3code Hyprland capture helper",
-			"registryRow": 9,
-			"slug": "t3code-hyprland-capture-helper",
-			"title": "t3code native Hyprland capture helper (t3-hyprland-snap-shot)",
-			"action": "auto-pr",
-			"fixWhen": "any",
-			"probes": [
-				{ "type": "file", "repo": "NixOS/nixpkgs", "path": "pkgs/by-name/t3/t3code/unwrapped.nix", "ref": "nixos-unstable", "mustContain": ["hyprland-snap-shot"] },
-				{ "type": "tree-match", "repo": "NixOS/nixpkgs", "path": "pkgs/by-name/t3/t3code", "ref": "nixos-unstable", "pattern": "snap-shot" }
-			]
-		},
-		{
 			"id": "row-12",
 			"label": "Stylix opencode tui override",
 			"registryRow": 12,
@@ -173,6 +160,39 @@
 			"action": "auto-pr",
 			"probes": [
 				{ "type": "file", "repo": "NixOS/nixpkgs", "path": "pkgs/by-name/pa/parsec-bin/package.nix", "ref": "nixos-unstable", "mustNotContain": ["web.archive.org"] }
+			]
+		},
+		{
+			"id": "row-20",
+			"label": "vimiv-qt python metadata check",
+			"registryRow": 20,
+			"slug": "vimiv-qt-metadata",
+			"title": "vimiv-qt fails pythonMetadataCheckPhase (dist-info name vimiv vs pname vimiv-qt)",
+			"action": "notify-only",
+			"probes": [
+				{ "type": "file", "repo": "NixOS/nixpkgs", "path": "pkgs/by-name/vi/vimiv-qt/package.nix", "ref": "nixos-unstable", "mustContain": ["dontCheckPythonMetadata"] }
+			]
+		},
+		{
+			"id": "row-21",
+			"label": "mtkclient python metadata check",
+			"registryRow": 21,
+			"slug": "mtkclient-metadata",
+			"title": "mtkclient fails pythonMetadataCheckPhase (version 2.1.4.1 vs dist-info 2.1.4)",
+			"action": "notify-only",
+			"probes": [
+				{ "type": "file", "repo": "NixOS/nixpkgs", "path": "pkgs/by-name/mt/mtkclient/package.nix", "ref": "nixos-unstable", "mustContain": ["dontCheckPythonMetadata"] }
+			]
+		},
+		{
+			"id": "row-22",
+			"label": "fastmcp tests (mcp-nixos)",
+			"registryRow": 22,
+			"slug": "fastmcp-tests",
+			"title": "fastmcp 3.4.7 fails a test, which breaks mcp-nixos and the THEOCIDE home-manager generation",
+			"action": "notify-only",
+			"probes": [
+				{ "type": "file", "repo": "NixOS/nixpkgs", "path": "pkgs/development/python-modules/fastmcp/default.nix", "ref": "nixos-unstable", "mustNotContain": ["version = \"3.4.7\""] }
 			]
 		}
 	],
