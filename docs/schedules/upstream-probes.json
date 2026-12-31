@@ -194,6 +194,17 @@
 			"probes": [
 				{ "type": "file", "repo": "NixOS/nixpkgs", "path": "pkgs/development/python-modules/fastmcp/default.nix", "ref": "nixos-unstable", "mustNotContain": ["version = \"3.4.7\""] }
 			]
+		},
+		{
+			"id": "row-23",
+			"label": "iloader 2.4.8 override",
+			"registryRow": 23,
+			"slug": "iloader-version-override",
+			"title": "iloader overridden to 2.4.8 (drop it once nixpkgs ships 2.4.8 or newer)",
+			"action": "notify-only",
+			"probes": [
+				{ "type": "file", "repo": "NixOS/nixpkgs", "path": "pkgs/by-name/il/iloader/package.nix", "ref": "nixos-unstable", "mustNotContain": ["version = \"2.4.4\"", "version = \"2.4.5\"", "version = \"2.4.6\"", "version = \"2.4.7\""] }
+			]
 		}
 	],
 	"ignore": []
