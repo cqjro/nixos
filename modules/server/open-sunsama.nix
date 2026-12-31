@@ -13,10 +13,11 @@ let
 	dbName = "opensunsama"; # database and role (no hyphen: it would need quoting everywhere)
 	dataDir = "/var/lib/open-sunsama"; # holds the three credential files below; the human creates them root:root 0600 (systemd LoadCredential reads them as root)
 
-	# TODO: replace with the tunnel UUID (cloudflared tunnel create open-sunsama), then
-	# make the tunnel's DNS routes for both hostnames (README, "Open Sunsama"). Until
-	# the credentials JSON exists the tunnel unit is skipped (see the condition below).
-	tunnelId = "00000000-0000-0000-0000-000000000000";
+	# The tunnel UUID from `cloudflared tunnel create open-sunsama` (an identifier, not
+	# a secret: the credentials JSON is). The DNS routes for both hostnames are in the
+	# README ("Open Sunsama"). Until the credentials JSON exists the tunnel unit is
+	# skipped (see the condition below).
+	tunnelId = "60fa646d-01f8-4da3-bc56-bcd096035d86";
 	tunnelCredentials = "/var/lib/cloudflared/open-sunsama.json";
 in
 {
@@ -202,6 +203,11 @@ in
 				listen = [{ addr = "127.0.0.1"; port = cfg.webPort; }];
 				root = os.web;
 				extraConfig = headers;
+				# TODO-remove: phones (iOS above all) use this web app as an installed PWA
+				# because upstream has no native app that can talk to a self-hosted server
+				# (docs/agents/upstream-registry.md, row 18; README, "PWA on phones"). If a
+				# usable iOS app appears, the PWA subsection changes; the cache rules below
+				# stay, they are right for the browser too.
 				# SPA: unknown paths are client-side routes (the PWA's start_url, /app,
 				# is one). Everything not matched below (the web manifest, icons) is
 				# revalidated on every load: store files carry a 1970 Last-Modified, which

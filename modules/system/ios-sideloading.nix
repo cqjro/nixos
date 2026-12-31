@@ -4,7 +4,7 @@
 		# TODO-remove: nixpkgs still ships iloader 2.4.4 (nixos-unstable 2.4.5), too old
 		# for the SideStore pairing/anisette fixes in 2.4.6 to 2.4.8. Rebuild the
 		# package from the v2.4.8 tag (same recipe, new src and hashes).
-		# See docs/agents/upstream-registry.md row 18.
+		# See docs/agents/upstream-registry.md row 23.
 		iloader = pkgs.iloader.overrideAttrs (old: rec {
 			version = "2.4.8";
 			src = pkgs.fetchFromGitHub {
