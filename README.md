@@ -74,7 +74,7 @@ modules/
 │   ├── languages/     #   latex, language toolchains
 │   └── terminal/      #   zsh, ghostty, nvim, starship, yazi, btop, nom, ...
 ├── scripts/           # Helper scripts (window focus, pip move, keybind cheatsheet, theme-shots)
-├── server/            # MENTICIDE services: paperless, beszel, glance, homepage, actual-budget, linkwarden, miniflux, reactflux, tubehaus, open-sunsama, cloudflared, tailscale, youtube
+├── server/            # MENTICIDE services: paperless, beszel, glance, homepage, actual-budget, linkwarden, miniflux, reactflux, calendar, tubehaus, open-sunsama, cloudflared, tailscale, youtube
 ├── system/            # System-level config: games, minecraft, bigscreen, waydroid, ios-sideloading, tether, flatpak, rss-sources...
 └── theme/             # Everything color-related
     └── webstyling/    #   Per-site CSS themes for the browser
@@ -242,6 +242,15 @@ matches the rest of the config out of the box.
   sync (a path allowlist in the module, everything else answers 404), never
   video; the desktop app is installed on the non-server hosts (`tubehaus-app`).
   Limits and the first-start steps are in [TubeHaus](#tubehaus).
+- **Calendar and contacts** (`cal.cqjro.ca`, `modules/server/calendar.nix`) — a
+  self-hosted CalDAV/CardDAV server (**Radicale**, native NixOS module, ~45 MB,
+  files plus a git history of every change) with the **Calino** web calendar and
+  contacts on the same hostname, for iOS (native Calendar and Contacts or any
+  CalDAV app), Android (DAVx5 or Calino's APK), Linux desktops and Thunderbird. AI
+  agents reach the calendar (not the contacts) through a small stdio MCP server
+  (`modules/scripts/caldav-mcp.py`, THEOCIDE) under a separate `agent` account;
+  Open Sunsama can sync with it over loopback. Choice, limits and the setup steps
+  are in [Calendar and contacts](#calendar-and-contacts).
 - **Open Sunsama** (`tasks.cqjro.ca` web, `tasks-api.cqjro.ca` API and MCP,
   `modules/server/open-sunsama.nix`) — a self-hosted daily planner and
   time-blocking task manager with a REST API, an MCP server (47 tools) and
@@ -716,14 +725,16 @@ certificate (it can create tunnels and edit DNS), so see
 ```bash
 # no sudo: prints the tunnel UUID and writes ~/.cloudflared/<uuid>.json
 cloudflared tunnel create tubehaus
-# the same with another <app> name for paperless, glance, beszel, miniflux, reactflux
+# the same with another <app> name for paperless, glance, beszel, miniflux, reactflux, calendar
 # (linkwarden + actual-budget already have IDs, see their modules)
 ```
 
 Copy each UUID into the matching `tunnels."<uuid>" = { credentialsFile = ...; }`
-in `modules/server/{paperless,glance,beszel,miniflux,reactflux,tubehaus,open-sunsama}.nix`
-(`open-sunsama.nix` still holds a placeholder UUID: its steps and their order are
-in [Open Sunsama](#open-sunsama)).
+in `modules/server/{paperless,glance,beszel,miniflux,reactflux,calendar,tubehaus,open-sunsama}.nix`.
+(`calendar.nix` ships a placeholder UUID `00000000-0000-4000-8000-000000000096`:
+replace it in **both** places in that file, the `tunnels."…"` key and the
+`cloudflared-tunnel-…` unit name below it. Open Sunsama's UUID is already set;
+its steps are in [Open Sunsama](#open-sunsama).)
 
 ### 3. Install the credentials file where Nix expects it
 
@@ -736,7 +747,7 @@ rm ~/.cloudflared/<uuid>.json   # the copy in your home is the tunnel's secret t
 
 (`credentialsFile` paths used by the modules: `paperless.json`, `glance.json`,
 `beszel.json`, `linkwarden.json`, `actual-budget.json`, `miniflux.json`,
-`reactflux.json`, `tubehaus.json`, `open-sunsama.json`.)
+`reactflux.json`, `calendar.json`, `tubehaus.json`, `open-sunsama.json`.)
 
 ### 4. Add DNS CNAME records (Cloudflare dashboard → DNS)
 
@@ -752,6 +763,7 @@ For each app hostname add a **CNAME** pointing at `<tunnel-uuid>.cfargotunnel.co
 | Actual Budget | `budget.cqjro.ca` |
 | Miniflux | `feed.cqjro.ca` |
 | ReactFlux | `flux.cqjro.ca` |
+| Calendar | `cal.cqjro.ca` (local port `8096`; Radicale itself is `127.0.0.1:5232`) |
 | TubeHaus | `tube.cqjro.ca` (local port `8092`) |
 | Open Sunsama (web) | `tasks.cqjro.ca` (local port `8094`) |
 | Open Sunsama (API + MCP) | `tasks-api.cqjro.ca` (local port `8095`) |
@@ -807,6 +819,8 @@ ssh <server> systemctl restart cloudflared-tunnel-*.service
   `BASE_URL`-matching "External base URL" if you change hosts).
 - ReactFlux → `https://flux.cqjro.ca` (add the server as `https://feed.cqjro.ca`
   and paste the Miniflux API token from above; it stores config in your browser).
+- Calendar and contacts → `https://cal.cqjro.ca` (Calino) once the users file
+  exists, see [Calendar and contacts](#calendar-and-contacts).
 - TubeHaus → first-start setup first (see [TubeHaus](#tubehaus)). `https://tube.cqjro.ca`
   is the **sync endpoint for the apps** and answers 404 in a browser by design;
   the web UI is `http://localhost:8092` through an SSH tunnel or over Tailscale.
@@ -823,6 +837,237 @@ printf '%s' "$K" | sudo install -m 600 -o miniflux -g miniflux /dev/stdin /var/l
 unset K
 sudo systemctl restart miniflux-rss-sync
 ```
+
+### Calendar and contacts
+
+`modules/server/calendar.nix`. A standard CalDAV/CardDAV server plus a web
+calendar, chosen to be small, to speak plain CalDAV/CardDAV (every phone, desktop
+app, Open Sunsama and an MCP server then work unchanged) and to be a native NixOS
+module. Calendars and address books are the same kind of Radicale collection on
+the same instance, hostname, logins, git history and backup. Proton Calendar itself
+is hosted and end-to-end encrypted; none of these options encrypt calendar or
+contact data on the server (the disk is MENTICIDE's), which is the price of
+standard CalDAV/CardDAV.
+
+**Why Radicale + Calino** (measured where marked, otherwise an estimate):
+
+| | Radicale 3.9 (chosen) | RustiCal 0.20 | Xandikos 0.4 | Davis 5.6 / Baïkal 0.13 | Nextcloud Calendar | Stalwart 0.16 |
+| --- | --- | --- | --- | --- | --- | --- |
+| RAM | ~43 MB RSS (measured) | tens of MB (Rust) | tens of MB (Python) | 100+ MB (PHP-FPM + web server) | 500 MB to 1 GB+ (PHP, DB, cron) | 100+ MB (a whole mail server) |
+| Storage | plain `.ics` files, git-versioned here | SQLite | git-backed files | SQLite or MySQL | DB + files | its own store |
+| Web UI | tiny admin page only (+ Calino, below) | admin and app tokens, no calendar view | none | admin only | full calendar | admin only |
+| iOS / Android | native CalDAV account / DAVx5 | same | same | same | same, plus its own apps | same |
+| MCP / agents | any CalDAV MCP; rights file isolates an agent account | same | same | same | same | same |
+| NixOS module | `services.radicale`, hardened, small | `services.rustical` (pre-1.0) | `services.xandikos` | `services.davis` (Baïkal: package only) | `services.nextcloud` (heavy) | `services.stalwart` |
+
+Radicale wins on footprint, maturity and one feature the others lack for this
+setup: a **rights file**, which lets the agent account read the calendar but not
+rewrite it (below). Calino is the web calendar: a static React app (month, week,
+day, agenda, drag and drop, natural-language quick add, tasks, dark mode, PWA)
+served from the same hostname, so it needs no CORS and no extra service. It is a
+young one-maintainer project (0.x, pinned to a release commit in the module);
+if it ever breaks, drop the `root` and the `/` location from the module and the
+CalDAV side is unaffected. Its credentials sit in the browser's storage (obfuscated, not
+encrypted).
+
+**One-time setup (human).** MENTICIDE only. One line at a time; passwords are
+typed at hidden prompts and never reach a command line or the history. The users
+file is htpasswd with bcrypt (`htpasswd -nBi` reads the password from stdin).
+
+```bash
+sudo install -m 600 -o radicale -g radicale /dev/null /var/lib/radicale/users
+# your login is email-shaped on purpose: Open Sunsama's connect form requires it
+printf 'Password for cairo@cal.cqjro.ca: '; read -rs P; echo
+printf '%s' "$P" | nix shell nixpkgs#apacheHttpd -c htpasswd -niBC 12 cairo@cal.cqjro.ca | sudo tee -a /var/lib/radicale/users >/dev/null
+printf 'Password for the agent account: '; read -rs P; echo
+printf '%s' "$P" | nix shell nixpkgs#apacheHttpd -c htpasswd -niBC 12 agent | sudo tee -a /var/lib/radicale/users >/dev/null
+unset P
+sudo systemctl restart radicale
+```
+
+Use long random passwords (a password manager's "generate"); there is no
+lockout, see below. Then the tunnel: README "Cloudflare Tunnels" steps 1-4 with
+the name `calendar` and the hostname `cal.cqjro.ca` (put the UUID in both places
+in `modules/server/calendar.nix`, commit, switch). Until `calendar.json` exists
+the tunnel unit is skipped (not failed) and `https://cal.cqjro.ca/` is simply
+unreachable; it does not start by itself when the file appears, so after
+installing it run `sudo systemctl restart cloudflared-tunnel-<uuid>` (or switch). Check: `curl -sI https://cal.cqjro.ca/.well-known/caldav` shows
+`301` with `Location: /radicale/`, and `curl -s -o /dev/null -w '%{http_code}\n'
+https://cal.cqjro.ca/radicale/` shows `401`.
+
+**Clients.** Server `cal.cqjro.ca` (the DAV root is `https://cal.cqjro.ca/radicale/`;
+`/.well-known/caldav` and `/.well-known/carddav` both redirect there), login
+`cairo@cal.cqjro.ca`. **iOS needs HTTPS**, so none of the phone steps work before
+the tunnel is up. Calendars and contacts use the same server, login and password.
+Contacts: your address book is called **Contacts** (collection id `contacts`),
+created empty on your first login.
+
+- **iOS / iPadOS**:
+  - Calendar: Settings → Calendar → Accounts → Add Account → Other → Add CalDAV
+    Account → server `cal.cqjro.ca`, your login and password, Next.
+  - Contacts: Settings → Contacts → Accounts → Add Account → Other → Add CardDAV
+    Account → the same three values. Contacts you save to this account sync to the
+    server (set it as the default account under Settings → Contacts → Default
+    Account).
+  - Third-party apps that speak CalDAV/CardDAV take the same values (not tested
+    here). Calino also installs as a PWA (Share → Add to Home Screen), without
+    notifications on iOS.
+- **Android**: install DAVx5 → add account → "Login with URL and user name" →
+  `https://cal.cqjro.ca/radicale/`, your login and password. One DAVx5 account
+  carries both: tick the calendars and the address book it finds (contacts need
+  DAVx5's contacts permission). Calino's own app is an APK on its GitHub releases
+  page (sideloaded, not on Play).
+- **Linux**:
+  - Thunderbird: Calendar → New Calendar → On the Network → CalDAV →
+    `https://cal.cqjro.ca/radicale/<login>/<calendar>/`; Contacts (address book
+    tab) → New Address Book → Add CardDAV Address Book → server
+    `https://cal.cqjro.ca/radicale/`, your login.
+  - GNOME: Evolution → File → New → Address Book (type CardDAV) with the same URL
+    and login; GNOME Contacts then shows that book (and Evolution/GNOME Calendar
+    the calendars).
+  - KDE: Kontact / KAddressBook → Akonadi "DAV groupware" resource → generic DAV
+    server `https://cal.cqjro.ca/radicale/`, which provides calendars and contacts.
+  - None of the Linux clients were tested here.
+- **Web**: `https://cal.cqjro.ca` (Calino): Settings → add a CalDAV account with
+  server `https://cal.cqjro.ca/radicale/` and your login. Calino also reads and
+  edits CardDAV address books on that account (a contacts view appears once it
+  finds one; per its README and changelog, not tested here). Collection management (create/import/export a calendar or address
+  book) is also on `https://cal.cqjro.ca/radicale/` (Radicale's own page).
+
+Create the first calendar from any client (iOS: Calendars → Add Calendar) or the
+Radicale page; a CalDAV client lists only calendars in its own account home.
+
+**Contacts.**
+- **Where they live.** Address books are
+  `/var/lib/radicale/collections/collection-root/<login>/contacts/`, one vCard file
+  per contact (the client names the files) next to your calendars, so the git
+  history (every change is a commit; undo with `git revert`) and the `tar` backup
+  below already cover them. The `contacts` book is created automatically when a
+  login first connects; if yours connected before this change was switched in,
+  create it once (hidden password prompt, no secret on the line):
+  `curl -u 'cairo@cal.cqjro.ca' -X MKCOL -H 'Content-Type: application/xml' --data '<mkcol xmlns="DAV:" xmlns:C="urn:ietf:params:xml:ns:carddav"><set><prop><resourcetype><collection/><C:addressbook/></resourcetype><displayname>Contacts</displayname></prop></set></mkcol>' https://cal.cqjro.ca/radicale/cairo@cal.cqjro.ca/contacts/`.
+- **Who can see them.** Only you. The `agent` account has **no access** to address
+  books (verified: 403 on read, write and listing), and the `caldav` MCP server
+  does not do contacts (not now, on purpose: contacts are more sensitive than the
+  calendar). Radicale cannot tell an address book from a calendar by path, so the
+  rules treat ids starting with `contacts` as address books: keep that prefix if you
+  create another one (`contacts-work`). An address book a client creates with a
+  random id (DAVx5 "create address book") is not covered by the agent exclusion.
+  `calendar.agentMayReadContacts = true;` (in `modules/hosts/host.nix`) lets `agent`
+  read, never write, the `contacts*` books.
+- **Importing your existing contacts.** Export a `.vcf` from your current provider
+  (any provider can; one file with all contacts is fine), then either:
+  - open it in a desktop client that has this account (Thunderbird: Tools → Import
+    → Address Books → vCard, into the CardDAV book; Evolution and GNOME Contacts
+    have an import too) and let it sync; or
+  - upload it in one request, as the human (curl asks for the password, so it
+    never reaches a command line):
+    `curl -u 'cairo@cal.cqjro.ca' -X PUT -H 'Content-Type: text/vcard' --data-binary @contacts.vcf https://cal.cqjro.ca/radicale/cairo@cal.cqjro.ca/contacts-import/`.
+    A new id such as `contacts-import` creates a **new address book** (tested: a
+    3-contact `.vcf` became 3 cards); PUT to the existing `contacts/` **replaces
+    its entire contents** (also tested), so only do that into an empty book. The
+    replace is allowed for you (`O`) and refused for everyone else.
+  - `vdirsyncer` or another sync tool works too (CardDAV storage, same URL and login).
+  Then check the count in a client, and keep the exported file somewhere safe until
+  you have.
+- **Web UI.** Calino already lists and edits contacts, so there is no second web
+  app. I looked at **Natel** (MIT, 44 stars, last pushed 2026-12-15), a separate
+  contacts editor that runs as its own container or Node server, keeps your
+  CardDAV password in memory for the session and needs another port, proxy rule
+  and update stream. Declined: Calino covers browsing and editing, and Natel would
+  be a second web service holding your login for little gain. The heavier suites
+  (DAVe, InfCloud-era clients) are older or multi-service.
+
+**Agents (MCP).** The `caldav` MCP server (`modules/home-manager/ai-tools/mcp-servers.nix`,
+THEOCIDE) is `modules/scripts/caldav-mcp.py`: one file on nixpkgs' `mcp`, `caldav`
+and `icalendar` libraries, speaking stdio, with tools `list_calendars`,
+`list_events`, `get_event`, `create_event`, `update_event` (plus `delete_event`
+only if you ask, below). I wrote it instead of using a third-party server because
+every candidate (ni-c/caldav-mcp, Stefan-Schmidbauer/caldav-mcp, spy4x/caldav-mcp and
+others) is a 0-6 star one-person repo that would hold the calendar password; this
+one is auditable in a screen. It logs in as `agent`, which the rights file
+(`rights` in the module) confines: it owns its own calendars, can **read** your
+calendars (never your contacts), and **may also create and change events in them**
+(`calendar.agentMayWriteHuman = true;` in `modules/hosts/host.nix`, which you
+turned on). It can never delete or overwrite a whole calendar or address book,
+and never touches `contacts*`; tested against a live Radicale. One side effect of
+write access (Radicale checks `w` on the new collection's own path): over plain
+CalDAV the `agent` login can also add a stray extra calendar to your account.
+The MCP has no tool for that, you can delete it, and git history shows it. Writes it makes are git
+commits in `/var/lib/radicale/collections`. The MCP tool `delete_event` does not
+exist unless you add `ALLOW_DELETE=1` to its settings file, but note that the
+server rights alone (`w`) would let anything holding the `agent` password delete
+single events over plain CalDAV; git history is the safety net.
+To turn the write access off again (either works, pick by how fast you need it):
+set `calendar.agentMayWriteHuman = false;` in `modules/hosts/host.nix` and switch
+MENTICIDE (the server then refuses the agent's writes, 403), or, with no rebuild,
+add `READ_ONLY=1` to the settings file (the MCP drops every write tool; the
+server itself is unchanged). Changing the `agent` password in
+`/var/lib/radicale/users` revokes it at once. In Claude Code the
+three read tools are allow-listed and `create_event`/`update_event` prompt.
+
+Create the agent's settings file on THEOCIDE (the path is `Read`-denied to agents; the
+password never touches a command line):
+
+```bash
+mkdir -p ~/.config/caldav-mcp && chmod 700 ~/.config/caldav-mcp
+printf 'Agent account password: '; read -rs P; echo
+printf 'URL=https://cal.cqjro.ca/radicale/\nUSERNAME=agent\nPASSWORD=%s\nEXTRA_HOMES=https://cal.cqjro.ca/radicale/cairo@cal.cqjro.ca/\n' "$P" | install -m 600 /dev/stdin ~/.config/caldav-mcp/credentials
+unset P
+cd ~/.nixos && nix run .#caldav-mcp -- --check
+```
+
+(`--check` prints how many calendars the login sees; or start a Claude Code
+session and ask it to `list_calendars`.) The `agent` login needs one calendar of
+its own before it can create events: log in to `https://cal.cqjro.ca/radicale/`
+as `agent` and create it (name it `Agent`).
+To see what the agent wrote in your own apps, add a second CalDAV account `agent`
+there (events it writes into your calendars already show in yours). To undo a bad write:
+`sudo -u radicale git -C /var/lib/radicale/collections log` then `git revert`.
+
+**Open Sunsama** (checked against its source, `apps/api/src/routes/calendar-caldav.ts`
+and `services/calendar-providers/icloud.ts`): its "iCloud" connector is a generic
+`tsdav` CalDAV client with Basic auth that accepts a custom `caldavUrl` and has no
+private-address guard, so on MENTICIDE connect it to
+`http://127.0.0.1:8096/radicale/` (or `https://cal.cqjro.ca/radicale/` from
+elsewhere). Things that will bite: the form validates the username as an **email**
+(hence `cairo@cal.cqjro.ca`), it says "Apple ID/app-specific password" in its
+errors, the account needs at least one calendar before connecting, and Radicale has
+no app passwords, so Open Sunsama would hold your own login (it then sees and
+can edit all your calendars). A separate Radicale user for it would be isolated,
+but a CalDAV client only lists calendars in its own account, so it would see
+none of yours. Pick one; the module changes nothing for Open Sunsama either way.
+
+**Exposure and limits.** Everything needs a login (`auth.type = htpasswd`, bcrypt).
+Radicale pads every failed login to 0.5-3 s and allows two concurrent password
+checks per user, nginx allows 30 requests/s per client address (taken from
+Cloudflare's `CF-Connecting-IP`), and Cloudflare sits in front. There is no
+account lockout or IP ban (Radicale has none, and `fail2ban` would only see
+`127.0.0.1` behind cloudflared), so the defence is a long random password, and an
+attacker hammering `cairo@cal.cqjro.ca` can make *your* logins slow (a nuisance, not an entry).
+Optional: a Cloudflare WAF rate-limiting rule for `cal.cqjro.ca/radicale/*`.
+**Cloudflare Access must not front this hostname**: iOS, DAVx5 and Thunderbird
+cannot complete its login, so sync would silently stop. If Cloudflare's Bot Fight
+Mode challenges the clients' requests, turn it off for this hostname.
+`radicale` runs with `MemoryMax=256M`, `CPUWeight=50`; nginx (shared with
+ReactFlux) `MemoryMax=192M`.
+
+**Backup.** The state is `/var/lib/radicale/collections` (calendars, contacts and
+its git history) and `/var/lib/radicale/users`; nothing else. The git history
+undoes mistakes, **not** a lost disk. There is no scheduled backup in this repo
+(see `docs/rollback.md` for generations, which do not cover data); copy it
+off the machine now and then:
+
+```bash
+sudo tar -C /var/lib/radicale -czf ~/calendar-$(date +%F).tgz collections users
+```
+
+then `scp` it away and delete the local copy. Restore: stop `radicale`, unpack
+over `/var/lib/radicale`, `sudo chown -R radicale:radicale /var/lib/radicale`,
+start it.
+
+**Bumping Calino.** Change `calinoRev` and both hashes in the module (build once
+with `lib.fakeHash` and copy what Nix reports); `nix build .#calino` checks it.
 
 ### TubeHaus
 
@@ -1170,8 +1415,9 @@ with no patch**, two-way.
   Basic auth, and its connect form has an optional **CalDAV URL** (the API field
   `caldavUrl`, stored per account), so it talks to any CalDAV server (Radicale,
   Baikal, Nextcloud, Fastmail…). The calendar settings' *iCloud* dialog: email,
-  password, and the server URL (e.g. `http://127.0.0.1:8096/` for a Radicale or
-  Baikal on MENTICIDE: the API runs on the host, so loopback works).
+  password, and the server URL (for this repo's calendar,
+  `http://127.0.0.1:8096/radicale/`: the API runs on the host, so loopback works;
+  `/radicale/` is needed because the root of that port is the web calendar).
 - The account shows as provider "icloud", and the **username must be an email
   address** (the form validates `email`): give the CalDAV server a user such as
   `you@cqjro.ca`.
@@ -1186,8 +1432,9 @@ with no patch**, two-way.
   are not written to the CalDAV calendar), and the MCP calendar tool is
   read-only (`list_calendar_events`; no create, update or sync tool). An agent
   can plan time blocks around the calendar's events, not edit the calendar.
-- A Radicale/Baikal on `127.0.0.1:8096` (the calendar thread's) needs nothing in
-  this module. Nothing here touches the calendar server's own configuration.
+- The calendar on `127.0.0.1:8096` ([Calendar and contacts](#calendar-and-contacts))
+  needs nothing in this module. Nothing here touches the calendar server's own
+  configuration.
 
 #### PWA on phones
 
@@ -1440,6 +1687,8 @@ across rebuilds.
 | `/var/lib/glance/glance.env` | `glance:glance` | 0600 | glance (EnvironmentFile) |
 | `/var/lib/miniflux/admin.env` | `miniflux:miniflux` | 0600 | miniflux (EnvironmentFile) |
 | `/var/lib/miniflux/api-token` | `miniflux:miniflux` | 0600 | miniflux-rss-sync (`RSS_SYNC_TOKEN_FILE`) |
+| `/var/lib/radicale` (+ `collections/`, a git repo of every change) | `radicale:radicale` | 0700 / 0750 | radicale (calendars, contacts; **back this up**) |
+| `/var/lib/radicale/users` | `radicale:radicale` | 0600 | radicale (htpasswd, bcrypt) |
 | `/var/lib/tubehaus{,/data,/warp}` | `root:root` | 0700 | the TubeHaus containers (rootful podman; library, accounts, WARP registration) |
 | `/var/lib/tubehaus-sync` | `tubehaus-sync:tubehaus-sync` | 0700 | tubehaus-playlist-sync |
 | `/var/lib/tubehaus-sync/password` | `tubehaus-sync:tubehaus-sync` | 0600 | tubehaus-playlist-sync (via credential) |

@@ -346,6 +346,7 @@ Allow, ask and deny summary (full lists are in the Nix file):
     either);
   - `Read` of the secret paths (`Read` denies also cover cat/head/sed in Bash
     and feed the sandbox `denyRead`), including `~/.config/rss-sync/**`,
+    `~/.config/caldav-mcp/**` (the `agent` calendar login for the caldav MCP server),
     `~/.config/open-sunsama/**` (the Open Sunsama MCP API key, read by the MCP
     wrapper at start, never by an agent tool) and
     `~/.config/agent-notify/**` (the ntfy topic is the credential; the
